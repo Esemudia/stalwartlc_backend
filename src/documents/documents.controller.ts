@@ -110,7 +110,8 @@ export class DocumentsController {
             category: (body.category && (body.category.toLowerCase().includes('exhibit') || body.category.toLowerCase().includes('evidence'))) ? 'Exhibits' : 'Court Processes',
             originalFileName: file.originalname,
             fileUrl: `/api/v1/documents/serve/${file.filename}`,
-            uploadedBy: (headerId && Types.ObjectId.isValid(headerId)) ? new Types.ObjectId(headerId) : undefined
+            uploadedBy: (headerId && Types.ObjectId.isValid(headerId)) ? new Types.ObjectId(headerId) : undefined,
+            filingdate: body?.filingdate
         };
         const created = new this.documentModel(createDto);
         return await created.save();
