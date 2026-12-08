@@ -1,40 +1,152 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Headers, ForbiddenException, NotFoundException, BadRequestException, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Post,
+    Body,
+    Patch,
+    Param,
+    Delete,
+    Headers,
+    Query,
+    ForbiddenException,
+    NotFoundException,
+    BadRequestException,
+    UseInterceptors,
+    UploadedFile,
+    Res,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { AppDocument } from './schemas/document.schema';
+import {
+    DocumentAlterationRequest,
+    DocumentAlterationType,
+} from './schemas/document-alteration-request.schema';
 import { Matter } from '../matters/schemas/matter.schema';
 import { User } from '../users/schemas/user.schema';
+import { AuditLog } from '../audit/schemas/auditlog.schema';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { Response } from 'express';
+
+const DOCUMENT_UPLOAD_OPTIONS = {
+    storage: diskStorage({
+        destination: './uploads/documents',
+        filename: (req, file, cb) => {
+            const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+            const ext = extname(file.originalname);
+            cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+        },
+    }),
+    limits: {
+        fileSize: 50 * 1024 * 1024, // 50MB (generous headroom for 20MB files)
+        fieldSize: 50 * 1024 * 1024,
+    },
+};
 
 @Controller('api/v1/documents')
 export class DocumentsController {
     constructor(
         @InjectModel(AppDocument.name) private documentModel: Model<AppDocument>,
+        @InjectModel(DocumentAlterationRequest.name)
+        private alterationRequestModel: Model<DocumentAlterationRequest>,
         @InjectModel(Matter.name) private matterModel: Model<Matter>,
-        @InjectModel(User.name) private userModel: Model<User>
+        @InjectModel(User.name) private userModel: Model<User>,
+        @InjectModel(AuditLog.name) private auditLogModel: Model<AuditLog>,
     ) { }
 
-    private async resolveLawyerUserIds(headerId?: string, headerEmail?: string, headerName?: string): Promise<Types.ObjectId[]> {
+    private isAdminRole(role?: string): boolean {
+        const normalized = (role || '').toLowerCase().trim();
+        return [
+            'super_admin',
+            'superadmin',
+            'admin',
+            'managing_partner',
+            'exec_secretary',
+        ].includes(normalized);
+    }
+
+    private normalizeCategory(category?: string): 'Court Processes' | 'Exhibits' {
+        return category &&
+            (category.toLowerCase().includes('exhibit') ||
+                category.toLowerCase().includes('evidence'))
+            ? 'Exhibits'
+            : 'Court Processes';
+    }
+
+    private parseFilingDate(raw?: any): Date | undefined {
+        if (raw === undefined || raw === null || String(raw).trim() === '') {
+            return undefined;
+        }
+        const parsed = new Date(raw);
+        if (Number.isNaN(parsed.getTime())) {
+            throw new BadRequestException('Invalid filing date format.');
+        }
+        return parsed;
+    }
+
+    private async writeAuditLog(params: {
+        headerId?: string;
+        headerEmail?: string;
+        action: string;
+        entityId?: Types.ObjectId;
+        matterId?: Types.ObjectId;
+        metadata?: Record<string, any>;
+    }) {
+        try {
+            let userObjectId: Types.ObjectId | undefined;
+            if (params.headerId && Types.ObjectId.isValid(params.headerId)) {
+                userObjectId = new Types.ObjectId(params.headerId);
+            } else if (params.headerEmail) {
+                const user = await this.userModel
+                    .findOne({ email: params.headerEmail.toLowerCase() })
+                    .exec();
+                if (user?._id) {
+                    userObjectId = user._id as Types.ObjectId;
+                }
+            }
+            if (!userObjectId) return;
+
+            await this.auditLogModel.create({
+                userId: userObjectId,
+                action: params.action,
+                entityType: 'AppDocument',
+                entityId: params.entityId,
+                matterId: params.matterId,
+                metadata: params.metadata || {},
+            });
+        } catch {
+            // Audit logging should never break primary workflow
+        }
+    }
+
+    private async resolveLawyerUserIds(
+        headerId?: string,
+        headerEmail?: string,
+        headerName?: string,
+    ): Promise<Types.ObjectId[]> {
         const ids: Types.ObjectId[] = [];
         if (headerId && Types.ObjectId.isValid(headerId)) {
             ids.push(new Types.ObjectId(headerId));
         }
         if (headerEmail) {
-            const userByEmail = await this.userModel.findOne({ email: headerEmail.toLowerCase() }).exec();
+            const userByEmail = await this.userModel
+                .findOne({ email: headerEmail.toLowerCase() })
+                .exec();
             if (userByEmail && !ids.some(i => i.equals(userByEmail._id as Types.ObjectId))) {
                 ids.push(userByEmail._id as Types.ObjectId);
             }
         }
         if (headerName && ids.length === 0) {
-            const userByName = await this.userModel.findOne({
-                $or: [
-                    { firstName: { $regex: new RegExp(headerName, 'i') } },
-                    { lastName: { $regex: new RegExp(headerName, 'i') } }
-                ]
-            }).exec();
+            const userByName = await this.userModel
+                .findOne({
+                    $or: [
+                        { firstName: { $regex: new RegExp(headerName, 'i') } },
+                        { lastName: { $regex: new RegExp(headerName, 'i') } },
+                    ],
+                })
+                .exec();
             if (userByName && !ids.some(i => i.equals(userByName._id as Types.ObjectId))) {
                 ids.push(userByName._id as Types.ObjectId);
             }
@@ -42,17 +154,23 @@ export class DocumentsController {
         return ids;
     }
 
-    private async resolveLawyerAssignedMatters(headerId?: string, headerEmail?: string, headerName?: string) {
+    private async resolveLawyerAssignedMatters(
+        headerId?: string,
+        headerEmail?: string,
+        headerName?: string,
+    ) {
         const lawyerIds = await this.resolveLawyerUserIds(headerId, headerEmail, headerName);
         if (lawyerIds.length === 0) {
             return { matters: [], identifiers: [] };
         }
-        const matters = await this.matterModel.find({
-            $or: [
-                { assignedLawyerIds: { $in: lawyerIds } },
-                { assignedPartnerId: { $in: lawyerIds } }
-            ]
-        }).exec();
+        const matters = await this.matterModel
+            .find({
+                $or: [
+                    { assignedLawyerIds: { $in: lawyerIds } },
+                    { assignedPartnerId: { $in: lawyerIds } },
+                ],
+            })
+            .exec();
 
         const identifiers: (string | Types.ObjectId)[] = [];
         for (const m of matters) {
@@ -65,28 +183,234 @@ export class DocumentsController {
         return { matters, identifiers };
     }
 
-    @Post('upload')
-    @UseInterceptors(FileInterceptor('file', {
-        storage: diskStorage({
-            destination: './uploads/documents',
-            filename: (req, file, cb) => {
-                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-                const ext = extname(file.originalname);
-                cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+    private async createAlterationRequestInternal(params: {
+        documentId: string;
+        actionType: DocumentAlterationType;
+        body: any;
+        file?: any;
+        headerRole?: string;
+        headerId?: string;
+        headerEmail?: string;
+        headerName?: string;
+    }) {
+        const { documentId, body, file, headerRole, headerId, headerEmail, headerName } = params;
+
+        if (!Types.ObjectId.isValid(documentId)) {
+            throw new BadRequestException('Invalid document identifier.');
+        }
+
+        const doc = await this.documentModel.findById(documentId).exec();
+        if (!doc) {
+            throw new NotFoundException(`Document ${documentId} not found`);
+        }
+
+        const requesterRole = (body?.requestedByRole || body?.userRole || headerRole || 'lawyer')
+            .toString()
+            .trim();
+        const requesterName = (body?.requestedByName || headerName || headerEmail || 'Staff Member')
+            .toString()
+            .trim();
+        const requesterEmail = (body?.requestedByEmail || headerEmail || '').toString().trim();
+
+        if (requesterRole.toLowerCase() === 'lawyer') {
+            const { identifiers } = await this.resolveLawyerAssignedMatters(
+                headerId,
+                headerEmail,
+                headerName,
+            );
+            const docMatterId = doc.matterId?.toString();
+            if (docMatterId && !identifiers.some(i => i.toString() === docMatterId)) {
+                throw new ForbiddenException(
+                    'Access denied: You can only request alterations on documents in cases assigned to you.',
+                );
+            }
+        }
+
+        const actionType: DocumentAlterationType = ['edit', 'delete', 'replace_file', 'other'].includes(
+            params.actionType,
+        )
+            ? params.actionType
+            : 'edit';
+
+        const reason = (body?.reason || '').toString().trim();
+        if (!reason) {
+            throw new BadRequestException(
+                'A reason is required when submitting a document alteration request.',
+            );
+        }
+
+        const proposedChanges: Record<string, any> = {};
+        const previousValues: Record<string, any> = {};
+
+        // Parse proposedChanges if sent as a JSON string in multipart/form-data
+        let rawChanges: Record<string, any> = body || {};
+        if (typeof body?.proposedChanges === 'string') {
+            try {
+                rawChanges = { ...body, ...JSON.parse(body.proposedChanges) };
+            } catch {
+                throw new BadRequestException('Invalid proposedChanges payload.');
+            }
+        } else if (body?.proposedChanges && typeof body.proposedChanges === 'object') {
+            rawChanges = { ...body, ...body.proposedChanges };
+        }
+
+        if (actionType !== 'delete') {
+            if (rawChanges.name !== undefined && String(rawChanges.name).trim() !== '') {
+                const nextName = String(rawChanges.name).trim();
+                if (nextName !== doc.name) {
+                    previousValues.name = doc.name;
+                    proposedChanges.name = nextName;
+                }
+            }
+
+            if (rawChanges.category !== undefined && String(rawChanges.category).trim() !== '') {
+                const nextCategory = this.normalizeCategory(String(rawChanges.category));
+                if (nextCategory !== doc.category) {
+                    previousValues.category = doc.category;
+                    proposedChanges.category = nextCategory;
+                }
+            }
+
+            const rawFilingDate =
+                rawChanges.filingdate ?? rawChanges.filing_date ?? rawChanges.filingDate;
+            if (rawFilingDate !== undefined && String(rawFilingDate).trim() !== '') {
+                const parsedFilingDate = this.parseFilingDate(rawFilingDate);
+                const prevIso = doc.filingdate ? new Date(doc.filingdate).toISOString().slice(0, 10) : '';
+                const nextIso = parsedFilingDate ? parsedFilingDate.toISOString().slice(0, 10) : '';
+                if (parsedFilingDate && nextIso !== prevIso) {
+                    previousValues.filingdate = doc.filingdate || null;
+                    proposedChanges.filingdate = parsedFilingDate;
+                }
+            }
+
+            if (rawChanges.description !== undefined) {
+                const nextDesc = String(rawChanges.description).trim();
+                if (nextDesc !== (doc.description || '')) {
+                    previousValues.description = doc.description || '';
+                    proposedChanges.description = nextDesc;
+                }
+            }
+
+            if (rawChanges.status !== undefined && String(rawChanges.status).trim() !== '') {
+                const nextStatus = String(rawChanges.status).trim();
+                if (nextStatus !== doc.status) {
+                    previousValues.status = doc.status;
+                    proposedChanges.status = nextStatus;
+                }
+            }
+
+            if (
+                rawChanges.confidentiality !== undefined &&
+                String(rawChanges.confidentiality).trim() !== ''
+            ) {
+                const nextConf = String(rawChanges.confidentiality).trim();
+                if (nextConf !== doc.confidentiality) {
+                    previousValues.confidentiality = doc.confidentiality;
+                    proposedChanges.confidentiality = nextConf;
+                }
+            }
+
+            if (rawChanges.matterId !== undefined && String(rawChanges.matterId).trim() !== '') {
+                const nextMatterId = String(rawChanges.matterId).trim();
+                if (nextMatterId !== (doc.matterId?.toString() || '')) {
+                    previousValues.matterId = doc.matterId?.toString() || null;
+                    proposedChanges.matterId = Types.ObjectId.isValid(nextMatterId)
+                        ? new Types.ObjectId(nextMatterId)
+                        : nextMatterId;
+                }
+            }
+
+            if (Array.isArray(rawChanges.tags)) {
+                previousValues.tags = doc.tags || [];
+                proposedChanges.tags = rawChanges.tags;
+            }
+
+            if (file) {
+                previousValues.originalFileName = doc.originalFileName;
+                previousValues.fileUrl = doc.fileUrl;
+                previousValues.currentVersion = doc.currentVersion || 1;
+                proposedChanges.originalFileName = file.originalname;
+                proposedChanges.fileUrl = `/api/v1/documents/serve/${file.filename}`;
+                proposedChanges.currentVersion = (doc.currentVersion || 1) + 1;
+            }
+
+            if (actionType === 'replace_file' && !file) {
+                throw new BadRequestException(
+                    'A replacement file attachment is required for a file replacement request.',
+                );
+            }
+
+            if (actionType === 'edit' && Object.keys(proposedChanges).length === 0) {
+                throw new BadRequestException(
+                    'Please specify at least one change to request an edit.',
+                );
+            }
+
+            if (actionType === 'other' && rawChanges.alterationDetails) {
+                proposedChanges.alterationDetails = String(rawChanges.alterationDetails).trim();
+            }
+        } else {
+            previousValues.name = doc.name;
+            previousValues.documentNumber = doc.documentNumber;
+            previousValues.category = doc.category;
+            previousValues.originalFileName = doc.originalFileName;
+            previousValues.filingdate = doc.filingdate || null;
+        }
+
+        const requestDoc = new this.alterationRequestModel({
+            documentId: doc._id,
+            documentName: doc.name,
+            documentNumber: doc.documentNumber,
+            matterId: doc.matterId,
+            actionType,
+            status: 'pending',
+            proposedChanges,
+            previousValues,
+            reason,
+            requestedById:
+                headerId && Types.ObjectId.isValid(headerId)
+                    ? new Types.ObjectId(headerId)
+                    : undefined,
+            requestedByName: requesterName,
+            requestedByEmail: requesterEmail || undefined,
+            requestedByRole: requesterRole,
+        });
+
+        const saved = await requestDoc.save();
+
+        await this.writeAuditLog({
+            headerId,
+            headerEmail,
+            action: `DOCUMENT_ALTERATION_REQUESTED_${actionType.toUpperCase()}`,
+            entityId: doc._id as Types.ObjectId,
+            matterId: doc.matterId,
+            metadata: {
+                requestId: saved._id,
+                actionType,
+                reason,
+                proposedChanges,
+                requestedByName: requesterName,
+                requestedByRole: requesterRole,
             },
-        }),
-        limits: {
-            fileSize: 50 * 1024 * 1024, // 50MB (generous headroom for 20MB files)
-            fieldSize: 50 * 1024 * 1024,
-        },
-    }))
+        });
+
+        return {
+            pendingApproval: true,
+            message:
+                'Alteration request submitted successfully. Changes will take effect once approved by an Administrator.',
+            request: saved,
+        };
+    }
+
+    @Post('upload')
+    @UseInterceptors(FileInterceptor('file', DOCUMENT_UPLOAD_OPTIONS))
     async uploadFile(
         @UploadedFile() file: any,
         @Body() body: any,
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
-        @Headers('x-user-name') headerName?: string
+        @Headers('x-user-name') headerName?: string,
     ) {
         if (!file) {
             throw new BadRequestException('Physical file attachment is required.');
@@ -96,28 +420,38 @@ export class DocumentsController {
         if (role === 'lawyer') {
             const targetMatterId = body.matterId;
             if (!targetMatterId) {
-                throw new BadRequestException('Matter reference is required for lawyer document uploads.');
+                throw new BadRequestException(
+                    'Matter reference is required for lawyer document uploads.',
+                );
             }
-            const { identifiers } = await this.resolveLawyerAssignedMatters(headerId, headerEmail, headerName);
-            const isAssigned = identifiers.some(i => i.toString() === targetMatterId.toString());
+            const { identifiers } = await this.resolveLawyerAssignedMatters(
+                headerId,
+                headerEmail,
+                headerName,
+            );
+            const isAssigned = identifiers.some(
+                i => i.toString() === targetMatterId.toString(),
+            );
             if (!isAssigned) {
-                throw new ForbiddenException('Access denied: You can only upload documents to cases assigned to you.');
+                throw new ForbiddenException(
+                    'Access denied: You can only upload documents to cases assigned to you.',
+                );
             }
         }
 
         const rawFilingDate = body?.filingdate || body?.filing_date || body?.filingDate;
-        const parsedFilingDate = rawFilingDate ? new Date(rawFilingDate) : undefined;
-        if (parsedFilingDate && Number.isNaN(parsedFilingDate.getTime())) {
-            throw new BadRequestException('Invalid filing date format.');
-        }
+        const parsedFilingDate = this.parseFilingDate(rawFilingDate);
 
         const createDto = {
             ...body,
-            category: (body.category && (body.category.toLowerCase().includes('exhibit') || body.category.toLowerCase().includes('evidence'))) ? 'Exhibits' : 'Court Processes',
+            category: this.normalizeCategory(body.category),
             originalFileName: file.originalname,
             fileUrl: `/api/v1/documents/serve/${file.filename}`,
-            uploadedBy: (headerId && Types.ObjectId.isValid(headerId)) ? new Types.ObjectId(headerId) : undefined,
-            filingdate: parsedFilingDate
+            uploadedBy:
+                headerId && Types.ObjectId.isValid(headerId)
+                    ? new Types.ObjectId(headerId)
+                    : undefined,
+            filingdate: parsedFilingDate,
         };
         const created = new this.documentModel(createDto);
         return await created.save();
@@ -128,7 +462,9 @@ export class DocumentsController {
         const ext = extname(filename).toLowerCase();
         let contentType = 'application/octet-stream';
         if (ext === '.pdf') contentType = 'application/pdf';
-        else if (ext === '.docx' || ext === '.doc') contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        else if (ext === '.docx' || ext === '.doc')
+            contentType =
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         else if (ext === '.png') contentType = 'image/png';
         else if (ext === '.jpg' || ext === '.jpeg') contentType = 'image/jpeg';
 
@@ -136,8 +472,353 @@ export class DocumentsController {
             root: './uploads/documents',
             headers: {
                 'Content-Type': contentType,
-                'Content-Disposition': `inline; filename="${filename}"`
+                'Content-Disposition': `inline; filename="${filename}"`,
+            },
+        });
+    }
+
+    // ── Document Alteration Requests & Admin Approval Workflow ───────────────
+
+    @Get('alteration-requests')
+    async listAlterationRequests(
+        @Query('status') status?: string,
+        @Query('documentId') documentId?: string,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const filter: Record<string, any> = {};
+
+        if (status && status !== 'all') {
+            filter.status = status;
+        }
+        if (documentId && Types.ObjectId.isValid(documentId)) {
+            filter.documentId = new Types.ObjectId(documentId);
+        }
+
+        // Non-admins only see requests they submitted or requests on their assigned matters
+        if (headerRole && !this.isAdminRole(headerRole)) {
+            const orClauses: any[] = [];
+            if (headerId && Types.ObjectId.isValid(headerId)) {
+                orClauses.push({ requestedById: new Types.ObjectId(headerId) });
             }
+            if (headerEmail) {
+                orClauses.push({ requestedByEmail: headerEmail });
+            }
+            if (headerName) {
+                orClauses.push({ requestedByName: headerName });
+            }
+            if (headerRole.toLowerCase() === 'lawyer') {
+                const { identifiers } = await this.resolveLawyerAssignedMatters(
+                    headerId,
+                    headerEmail,
+                    headerName,
+                );
+                if (identifiers.length > 0) {
+                    orClauses.push({ matterId: { $in: identifiers } });
+                }
+            }
+            if (orClauses.length === 0) {
+                return [];
+            }
+            filter.$or = orClauses;
+        }
+
+        return await this.alterationRequestModel
+            .find(filter)
+            .sort({ createdAt: -1 })
+            .exec();
+    }
+
+    @Get('alteration-requests/pending-count')
+    async getPendingAlterationCount(
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const list = await this.listAlterationRequests(
+            'pending',
+            undefined,
+            headerRole,
+            headerId,
+            headerEmail,
+            headerName,
+        );
+        return { count: list.length };
+    }
+
+    @Patch('alteration-requests/:requestId/approve')
+    async approveAlterationRequest(
+        @Param('requestId') requestId: string,
+        @Body() body: any,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const role = body?.role || headerRole;
+        if (!this.isAdminRole(role)) {
+            throw new ForbiddenException(
+                'Only Administrators have permission to approve document alteration requests.',
+            );
+        }
+
+        if (!Types.ObjectId.isValid(requestId)) {
+            throw new BadRequestException('Invalid alteration request ID.');
+        }
+
+        const request = await this.alterationRequestModel.findById(requestId).exec();
+        if (!request) {
+            throw new NotFoundException(`Alteration request ${requestId} not found.`);
+        }
+        if (request.status !== 'pending') {
+            throw new BadRequestException(
+                `This alteration request has already been ${request.status}.`,
+            );
+        }
+
+        const doc = await this.documentModel.findById(request.documentId).exec();
+        if (!doc) {
+            throw new NotFoundException(
+                'Target document no longer exists in the vault.',
+            );
+        }
+
+        const reviewerName = (body?.reviewedByName || headerName || headerEmail || 'Administrator')
+            .toString()
+            .trim();
+        const reviewNote = body?.reviewNote ? String(body.reviewNote).trim() : undefined;
+
+        let resultingDocument: AppDocument | null = doc;
+
+        if (request.actionType === 'delete') {
+            await this.documentModel.findByIdAndDelete(doc._id).exec();
+            resultingDocument = null;
+
+            // Cancel any other pending requests targeting this now-deleted document
+            await this.alterationRequestModel
+                .updateMany(
+                    {
+                        documentId: doc._id,
+                        _id: { $ne: request._id },
+                        status: 'pending',
+                    },
+                    {
+                        status: 'cancelled',
+                        reviewedByName: reviewerName,
+                        reviewedByRole: role,
+                        reviewedAt: new Date(),
+                        reviewNote: 'Auto-cancelled because the target document was deleted.',
+                    },
+                )
+                .exec();
+        } else {
+            const changes = request.proposedChanges || {};
+            const updatePayload: Record<string, any> = {};
+
+            if (changes.name !== undefined) updatePayload.name = changes.name;
+            if (changes.category !== undefined) {
+                updatePayload.category = this.normalizeCategory(changes.category);
+            }
+            if (changes.filingdate !== undefined) {
+                updatePayload.filingdate = this.parseFilingDate(changes.filingdate);
+            }
+            if (changes.description !== undefined) {
+                updatePayload.description = changes.description;
+            }
+            if (changes.status !== undefined) updatePayload.status = changes.status;
+            if (changes.confidentiality !== undefined) {
+                updatePayload.confidentiality = changes.confidentiality;
+            }
+            if (changes.matterId !== undefined) {
+                updatePayload.matterId = Types.ObjectId.isValid(changes.matterId)
+                    ? new Types.ObjectId(changes.matterId)
+                    : changes.matterId;
+            }
+            if (Array.isArray(changes.tags)) {
+                updatePayload.tags = changes.tags;
+            }
+            if (changes.fileUrl !== undefined) {
+                updatePayload.fileUrl = changes.fileUrl;
+                if (changes.originalFileName !== undefined) {
+                    updatePayload.originalFileName = changes.originalFileName;
+                }
+                updatePayload.currentVersion = (doc.currentVersion || 1) + 1;
+            }
+
+            if (Object.keys(updatePayload).length > 0) {
+                resultingDocument = await this.documentModel
+                    .findByIdAndUpdate(doc._id, updatePayload, { new: true })
+                    .exec();
+            }
+        }
+
+        request.status = 'approved';
+        request.reviewedById =
+            headerId && Types.ObjectId.isValid(headerId)
+                ? new Types.ObjectId(headerId)
+                : undefined;
+        request.reviewedByName = reviewerName;
+        request.reviewedByRole = role;
+        request.reviewedAt = new Date();
+        if (reviewNote) request.reviewNote = reviewNote;
+        await request.save();
+
+        await this.writeAuditLog({
+            headerId,
+            headerEmail,
+            action: `DOCUMENT_ALTERATION_APPROVED_${request.actionType.toUpperCase()}`,
+            entityId: doc._id as Types.ObjectId,
+            matterId: doc.matterId,
+            metadata: {
+                requestId: request._id,
+                actionType: request.actionType,
+                proposedChanges: request.proposedChanges,
+                reviewedByName: reviewerName,
+                reviewNote,
+            },
+        });
+
+        return {
+            message: 'Alteration request approved and applied to the document.',
+            request,
+            document: resultingDocument,
+        };
+    }
+
+    @Patch('alteration-requests/:requestId/reject')
+    async rejectAlterationRequest(
+        @Param('requestId') requestId: string,
+        @Body() body: any,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const role = body?.role || headerRole;
+        if (!this.isAdminRole(role)) {
+            throw new ForbiddenException(
+                'Only Administrators have permission to reject document alteration requests.',
+            );
+        }
+
+        if (!Types.ObjectId.isValid(requestId)) {
+            throw new BadRequestException('Invalid alteration request ID.');
+        }
+
+        const request = await this.alterationRequestModel.findById(requestId).exec();
+        if (!request) {
+            throw new NotFoundException(`Alteration request ${requestId} not found.`);
+        }
+        if (request.status !== 'pending') {
+            throw new BadRequestException(
+                `This alteration request has already been ${request.status}.`,
+            );
+        }
+
+        const reviewerName = (body?.reviewedByName || headerName || headerEmail || 'Administrator')
+            .toString()
+            .trim();
+        const reviewNote =
+            (body?.reason || body?.reviewNote || '').toString().trim() ||
+            'Rejected by administration review.';
+
+        request.status = 'rejected';
+        request.reviewedById =
+            headerId && Types.ObjectId.isValid(headerId)
+                ? new Types.ObjectId(headerId)
+                : undefined;
+        request.reviewedByName = reviewerName;
+        request.reviewedByRole = role;
+        request.reviewedAt = new Date();
+        request.reviewNote = reviewNote;
+        await request.save();
+
+        await this.writeAuditLog({
+            headerId,
+            headerEmail,
+            action: `DOCUMENT_ALTERATION_REJECTED_${request.actionType.toUpperCase()}`,
+            entityId: request.documentId,
+            matterId: request.matterId,
+            metadata: {
+                requestId: request._id,
+                actionType: request.actionType,
+                reviewedByName: reviewerName,
+                reviewNote,
+            },
+        });
+
+        return {
+            message: 'Alteration request rejected. The document remains unchanged.',
+            request,
+        };
+    }
+
+    @Patch('alteration-requests/:requestId/cancel')
+    async cancelAlterationRequest(
+        @Param('requestId') requestId: string,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        if (!Types.ObjectId.isValid(requestId)) {
+            throw new BadRequestException('Invalid alteration request ID.');
+        }
+        const request = await this.alterationRequestModel.findById(requestId).exec();
+        if (!request) {
+            throw new NotFoundException(`Alteration request ${requestId} not found.`);
+        }
+        if (request.status !== 'pending') {
+            throw new BadRequestException(
+                `Cannot cancel a request that is already ${request.status}.`,
+            );
+        }
+
+        const isOwner =
+            (headerId && request.requestedById?.toString() === headerId) ||
+            (headerEmail &&
+                request.requestedByEmail?.toLowerCase() === headerEmail.toLowerCase()) ||
+            (headerName && request.requestedByName === headerName);
+
+        if (!this.isAdminRole(headerRole) && !isOwner) {
+            throw new ForbiddenException(
+                'You can only cancel your own pending alteration requests.',
+            );
+        }
+
+        request.status = 'cancelled';
+        request.reviewedAt = new Date();
+        request.reviewNote = 'Cancelled by requester.';
+        await request.save();
+
+        return { message: 'Alteration request cancelled.', request };
+    }
+
+    @Post(':id/alteration-requests')
+    @UseInterceptors(FileInterceptor('file', DOCUMENT_UPLOAD_OPTIONS))
+    async createAlterationRequest(
+        @Param('id') id: string,
+        @UploadedFile() file: any,
+        @Body() body: any,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const actionType: DocumentAlterationType =
+            body?.actionType || (file ? 'replace_file' : 'edit');
+        return await this.createAlterationRequestInternal({
+            documentId: id,
+            actionType,
+            body,
+            file,
+            headerRole,
+            headerId,
+            headerEmail,
+            headerName,
         });
     }
 
@@ -147,31 +828,39 @@ export class DocumentsController {
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
-        @Headers('x-user-name') headerName?: string
+        @Headers('x-user-name') headerName?: string,
     ) {
         const role = createDto.userRole || headerRole;
         if (role === 'lawyer') {
             const targetMatterId = createDto.matterId;
             if (!targetMatterId) {
-                throw new BadRequestException('Matter reference is required for lawyer document uploads.');
+                throw new BadRequestException(
+                    'Matter reference is required for lawyer document uploads.',
+                );
             }
-            const { identifiers } = await this.resolveLawyerAssignedMatters(headerId, headerEmail, headerName);
-            const isAssigned = identifiers.some(i => i.toString() === targetMatterId.toString());
+            const { identifiers } = await this.resolveLawyerAssignedMatters(
+                headerId,
+                headerEmail,
+                headerName,
+            );
+            const isAssigned = identifiers.some(
+                i => i.toString() === targetMatterId.toString(),
+            );
             if (!isAssigned) {
-                throw new ForbiddenException('Access denied: You can only upload documents to cases assigned to you.');
+                throw new ForbiddenException(
+                    'Access denied: You can only upload documents to cases assigned to you.',
+                );
             }
         }
 
-        const rawFilingDate = createDto?.filingdate || createDto?.filing_date || createDto?.filingDate;
-        const parsedFilingDate = rawFilingDate ? new Date(rawFilingDate) : undefined;
-        if (parsedFilingDate && Number.isNaN(parsedFilingDate.getTime())) {
-            throw new BadRequestException('Invalid filing date format.');
-        }
+        const rawFilingDate =
+            createDto?.filingdate || createDto?.filing_date || createDto?.filingDate;
+        const parsedFilingDate = this.parseFilingDate(rawFilingDate);
 
         const normalizedDto = {
             ...createDto,
-            category: (createDto.category && (createDto.category.toLowerCase().includes('exhibit') || createDto.category.toLowerCase().includes('evidence'))) ? 'Exhibits' : 'Court Processes',
-            ...(parsedFilingDate ? { filingdate: parsedFilingDate } : {})
+            category: this.normalizeCategory(createDto.category),
+            ...(parsedFilingDate ? { filingdate: parsedFilingDate } : {}),
         };
 
         const created = new this.documentModel(normalizedDto);
@@ -183,16 +872,22 @@ export class DocumentsController {
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
-        @Headers('x-user-name') headerName?: string
+        @Headers('x-user-name') headerName?: string,
     ) {
         if (headerRole === 'lawyer') {
-            const { identifiers } = await this.resolveLawyerAssignedMatters(headerId, headerEmail, headerName);
+            const { identifiers } = await this.resolveLawyerAssignedMatters(
+                headerId,
+                headerEmail,
+                headerName,
+            );
             if (identifiers.length === 0) {
                 return [];
             }
-            return await this.documentModel.find({
-                matterId: { $in: identifiers }
-            }).exec();
+            return await this.documentModel
+                .find({
+                    matterId: { $in: identifiers },
+                })
+                .exec();
         }
         return await this.documentModel.find().exec();
     }
@@ -203,48 +898,78 @@ export class DocumentsController {
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
-        @Headers('x-user-name') headerName?: string
+        @Headers('x-user-name') headerName?: string,
     ) {
         const doc = await this.documentModel.findById(id).exec();
         if (!doc) {
             throw new NotFoundException(`Document ${id} not found`);
         }
         if (headerRole === 'lawyer') {
-            const { identifiers } = await this.resolveLawyerAssignedMatters(headerId, headerEmail, headerName);
+            const { identifiers } = await this.resolveLawyerAssignedMatters(
+                headerId,
+                headerEmail,
+                headerName,
+            );
             const docMatterId = doc.matterId?.toString();
             const hasAccess = identifiers.some(i => i.toString() === docMatterId);
             if (!hasAccess) {
-                throw new ForbiddenException('Access denied: You are only permitted to view documents from your assigned cases.');
+                throw new ForbiddenException(
+                    'Access denied: You are only permitted to view documents from your assigned cases.',
+                );
             }
         }
         return doc;
     }
 
+    // All post-upload edits MUST go through admin approval — never mutate directly
     @Patch(':id')
-    async update(@Param('id') id: string, @Body() updateDto: any) {
-        if (updateDto.category) {
-            updateDto.category = (updateDto.category.toLowerCase().includes('exhibit') || updateDto.category.toLowerCase().includes('evidence')) ? 'Exhibits' : 'Court Processes';
-        }
-        const rawFilingDate = updateDto?.filingdate || updateDto?.filing_date || updateDto?.filingDate;
-        if (rawFilingDate) {
-            const parsedFilingDate = new Date(rawFilingDate);
-            if (Number.isNaN(parsedFilingDate.getTime())) {
-                throw new BadRequestException('Invalid filing date format.');
-            }
-            updateDto.filingdate = parsedFilingDate;
-        }
-        return await this.documentModel.findByIdAndUpdate(id, updateDto, { new: true }).exec();
+    async update(
+        @Param('id') id: string,
+        @Body() updateDto: any,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        return await this.createAlterationRequestInternal({
+            documentId: id,
+            actionType: 'edit',
+            body: {
+                ...updateDto,
+                reason:
+                    (updateDto?.reason || '').toString().trim() ||
+                    'Document edit requested',
+            },
+            headerRole,
+            headerId,
+            headerEmail,
+            headerName,
+        });
     }
 
+    // All post-upload deletions MUST go through admin approval — never delete directly
     @Delete(':id')
     async remove(
         @Param('id') id: string,
-        @Headers('x-user-role') headerRole?: string
+        @Body() body: any,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
     ) {
-        if (headerRole === 'lawyer') {
-            throw new ForbiddenException('Only Administrators have permission to delete documents from the firm repository.');
-        }
-        return await this.documentModel.findByIdAndDelete(id).exec();
+        return await this.createAlterationRequestInternal({
+            documentId: id,
+            actionType: 'delete',
+            body: {
+                ...(body || {}),
+                reason:
+                    (body?.reason || '').toString().trim() ||
+                    'Document deletion requested',
+            },
+            headerRole,
+            headerId,
+            headerEmail,
+            headerName,
+        });
     }
 }
-
