@@ -28,6 +28,7 @@ let AppDocument = class AppDocument extends mongoose_2.Document {
     uploadedBy;
     fileUrl;
     filePath;
+    filingdate;
 };
 exports.AppDocument = AppDocument;
 __decorate([
@@ -86,6 +87,10 @@ __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], AppDocument.prototype, "filePath", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ required: true }),
+    __metadata("design:type", Date)
+], AppDocument.prototype, "filingdate", void 0);
 exports.AppDocument = AppDocument = __decorate([
     (0, mongoose_1.Schema)({ timestamps: true, collection: 'documents' })
 ], AppDocument);

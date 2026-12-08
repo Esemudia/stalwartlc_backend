@@ -16,6 +16,7 @@ export declare class AppDocument extends MongooseDoc {
     uploadedBy: Types.ObjectId;
     fileUrl?: string;
     filePath?: string;
+    filingdate?: Date;
 }
 export declare const AppDocumentSchema: import("mongoose").Schema<AppDocument, import("mongoose").Model<AppDocument, any, any, any, any, any, AppDocument>, {}, {}, {}, {}, import("mongoose").DefaultSchemaOptions, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
     id: string;
@@ -153,6 +154,15 @@ export declare const AppDocumentSchema: import("mongoose").Schema<AppDocument, i
         id: string;
     }>> | undefined;
     filePath?: import("mongoose").SchemaDefinitionProperty<string | undefined, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    filingdate?: import("mongoose").SchemaDefinitionProperty<Date | undefined, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
         _id: Types.ObjectId;

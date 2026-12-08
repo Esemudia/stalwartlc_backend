@@ -92,12 +92,18 @@ let DocumentsController = class DocumentsController {
                 throw new common_1.ForbiddenException('Access denied: You can only upload documents to cases assigned to you.');
             }
         }
+        const rawFilingDate = body?.filingdate || body?.filing_date || body?.filingDate;
+        const parsedFilingDate = rawFilingDate ? new Date(rawFilingDate) : undefined;
+        if (parsedFilingDate && Number.isNaN(parsedFilingDate.getTime())) {
+            throw new common_1.BadRequestException('Invalid filing date format.');
+        }
         const createDto = {
             ...body,
             category: (body.category && (body.category.toLowerCase().includes('exhibit') || body.category.toLowerCase().includes('evidence'))) ? 'Exhibits' : 'Court Processes',
             originalFileName: file.originalname,
             fileUrl: `/api/v1/documents/serve/${file.filename}`,
-            uploadedBy: (headerId && mongoose_2.Types.ObjectId.isValid(headerId)) ? new mongoose_2.Types.ObjectId(headerId) : undefined
+            uploadedBy: (headerId && mongoose_2.Types.ObjectId.isValid(headerId)) ? new mongoose_2.Types.ObjectId(headerId) : undefined,
+            filingdate: parsedFilingDate
         };
         const created = new this.documentModel(createDto);
         return await created.save();
@@ -134,9 +140,15 @@ let DocumentsController = class DocumentsController {
                 throw new common_1.ForbiddenException('Access denied: You can only upload documents to cases assigned to you.');
             }
         }
+        const rawFilingDate = createDto?.filingdate || createDto?.filing_date || createDto?.filingDate;
+        const parsedFilingDate = rawFilingDate ? new Date(rawFilingDate) : undefined;
+        if (parsedFilingDate && Number.isNaN(parsedFilingDate.getTime())) {
+            throw new common_1.BadRequestException('Invalid filing date format.');
+        }
         const normalizedDto = {
             ...createDto,
-            category: (createDto.category && (createDto.category.toLowerCase().includes('exhibit') || createDto.category.toLowerCase().includes('evidence'))) ? 'Exhibits' : 'Court Processes'
+            category: (createDto.category && (createDto.category.toLowerCase().includes('exhibit') || createDto.category.toLowerCase().includes('evidence'))) ? 'Exhibits' : 'Court Processes',
+            ...(parsedFilingDate ? { filingdate: parsedFilingDate } : {})
         };
         const created = new this.documentModel(normalizedDto);
         return await created.save();
@@ -171,6 +183,14 @@ let DocumentsController = class DocumentsController {
     async update(id, updateDto) {
         if (updateDto.category) {
             updateDto.category = (updateDto.category.toLowerCase().includes('exhibit') || updateDto.category.toLowerCase().includes('evidence')) ? 'Exhibits' : 'Court Processes';
+        }
+        const rawFilingDate = updateDto?.filingdate || updateDto?.filing_date || updateDto?.filingDate;
+        if (rawFilingDate) {
+            const parsedFilingDate = new Date(rawFilingDate);
+            if (Number.isNaN(parsedFilingDate.getTime())) {
+                throw new common_1.BadRequestException('Invalid filing date format.');
+            }
+            updateDto.filingdate = parsedFilingDate;
         }
         return await this.documentModel.findByIdAndUpdate(id, updateDto, { new: true }).exec();
     }
