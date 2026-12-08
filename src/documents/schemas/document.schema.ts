@@ -20,7 +20,7 @@ export class AppDocument extends MongooseDoc {
   @Prop({ type: Types.ObjectId, ref: 'User' }) uploadedBy: Types.ObjectId;
   @Prop() fileUrl?: string;
   @Prop() filePath?: string;
-  @Prop({ required: true }) filingDate?: Date;
+  @Prop({ required: true }) filingdate?: Date;
 }
 
 export const AppDocumentSchema = SchemaFactory.createForClass(AppDocument);
