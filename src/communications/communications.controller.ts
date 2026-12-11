@@ -1,10 +1,25 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Post,
+    Body,
+    Patch,
+    Param,
+    Delete,
+    Query,
+    Headers,
+    BadRequestException,
+    ForbiddenException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Message } from './schemas/message.schema';
 import { User } from '../users/schemas/user.schema';
 import { Matter } from '../matters/schemas/matter.schema';
+import { Client } from '../clients/schemas/client.schema';
+import { AuditLog } from '../audit/schemas/auditlog.schema';
 import { ChatGateway } from './chat.gateway';
+import { EmailService } from './email.service';
 import * as dns from 'dns';
 
 @Controller('api/v1/communications')
@@ -13,8 +28,27 @@ export class CommunicationsController {
         @InjectModel(Message.name) private readonly model: Model<Message>,
         @InjectModel(User.name) private readonly userModel: Model<User>,
         @InjectModel(Matter.name) private readonly matterModel: Model<Matter>,
-        private readonly chatGateway: ChatGateway
+        @InjectModel(Client.name) private readonly clientModel: Model<Client>,
+        @InjectModel(AuditLog.name) private readonly auditLogModel: Model<AuditLog>,
+        private readonly chatGateway: ChatGateway,
+        private readonly emailService: EmailService,
     ) { }
+
+    private isAdminRole(role?: string): boolean {
+        const normalized = (role || '').toLowerCase().trim();
+        return [
+            'super_admin',
+            'superadmin',
+            'admin',
+            'managing_partner',
+            'exec_secretary',
+        ].includes(normalized);
+    }
+
+    @Get('email-status')
+    getEmailStatus() {
+        return this.emailService.getConfigurationStatus();
+    }
 
     @Get('server-config')
     async getServerConfig() {
@@ -258,24 +292,320 @@ export class CommunicationsController {
         return formattedMessage;
     }
 
+    @Post('client-update')
+    async sendClientUpdate(
+        @Body() body: any,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const role = body?.senderRole || headerRole;
+        if (!this.isAdminRole(role)) {
+            throw new ForbiddenException(
+                'Only Administrators can send official client updates.',
+            );
+        }
+
+        const subject = (body?.subject || '').toString().trim();
+        const content = (body?.body || body?.message || '').toString().trim();
+        if (!subject) {
+            throw new BadRequestException('Update subject is required.');
+        }
+        if (!content) {
+            throw new BadRequestException('Update message content is required.');
+        }
+
+        const sendMessage = body?.sendMessage !== false;
+        const sendEmail = body?.sendEmail !== false;
+        if (!sendMessage && !sendEmail) {
+            throw new BadRequestException(
+                'Select at least one delivery channel (Message or Email).',
+            );
+        }
+
+        const includeRepresentative = body?.includeRepresentative !== false;
+        const extraCc: string[] = Array.isArray(body?.cc)
+            ? body.cc.map((e: any) => String(e).trim()).filter(Boolean)
+            : typeof body?.cc === 'string'
+                ? body.cc.split(',').map((e: string) => e.trim()).filter(Boolean)
+                : [];
+
+        // Resolve target clients
+        let targetClients: Client[] = [];
+        if (body?.sendToAll === true || body?.clientIds === 'all') {
+            targetClients = await this.clientModel
+                .find({ status: { $ne: 'archived' } })
+                .exec();
+        } else {
+            const rawIds: string[] = [];
+            if (body?.clientId) rawIds.push(String(body.clientId));
+            if (Array.isArray(body?.clientIds)) {
+                rawIds.push(...body.clientIds.map((id: any) => String(id)));
+            }
+            const validObjectIds = Array.from(new Set(rawIds))
+                .filter(id => Types.ObjectId.isValid(id))
+                .map(id => new Types.ObjectId(id));
+
+            if (validObjectIds.length > 0) {
+                targetClients = await this.clientModel
+                    .find({ _id: { $in: validObjectIds } })
+                    .exec();
+            }
+        }
+
+        if (targetClients.length === 0) {
+            throw new BadRequestException(
+                'No matching client(s) found for this update.',
+            );
+        }
+
+        // Resolve optional linked matter
+        let resolvedMatter: Matter | null = null;
+        if (body?.matterId && Types.ObjectId.isValid(body.matterId)) {
+            resolvedMatter = await this.matterModel.findById(body.matterId).exec();
+        }
+        const matterTitle =
+            body?.matterTitle ||
+            (resolvedMatter
+                ? `${resolvedMatter.matterNumber ? `[${resolvedMatter.matterNumber}] ` : ''}${resolvedMatter.title}`
+                : undefined);
+
+        const senderName = (
+            body?.senderName ||
+            headerName ||
+            'Administration (Stalwart Law Consult)'
+        )
+            .toString()
+            .trim();
+        const senderEmail = (
+            body?.from ||
+            headerEmail ||
+            process.env.SMTP_FROM ||
+            'counsel@stalwartlc.com'
+        )
+            .toString()
+            .trim();
+
+        const emailConfig = this.emailService.getConfigurationStatus();
+        const deliveryChannels: string[] = [];
+        if (sendMessage) deliveryChannels.push('message');
+        if (sendEmail) deliveryChannels.push('email');
+
+        let messagesSaved = 0;
+        let emailsSent = 0;
+        let emailsFailed = 0;
+        const results: any[] = [];
+
+        for (const client of targetClients) {
+            const isCorp = (client.type || '').toLowerCase() === 'corporate';
+            const clientName = isCorp
+                ? client.companyName || 'Corporate Client'
+                : `${client.firstName || ''} ${client.lastName || ''}`.trim() ||
+                  client.email ||
+                  'Valued Client';
+
+            const ccForClient = [...extraCc];
+            if (
+                includeRepresentative &&
+                isCorp &&
+                client.representative?.email &&
+                client.representative.email.toLowerCase() !== (client.email || '').toLowerCase() &&
+                !ccForClient.includes(client.representative.email)
+            ) {
+                ccForClient.push(client.representative.email);
+            }
+
+            let emailResult: {
+                delivered: boolean;
+                status: 'sent' | 'failed' | 'not_configured' | 'skipped';
+                provider: string;
+                messageId?: string;
+                error?: string;
+            } = {
+                delivered: false,
+                status: 'skipped',
+                provider: 'none',
+            };
+
+            if (sendEmail) {
+                emailResult = await this.emailService.sendEmail({
+                    to: client.email,
+                    cc: ccForClient,
+                    subject,
+                    body: content,
+                    clientName,
+                    matterTitle,
+                    senderName,
+                    senderEmail,
+                    senderRole: role,
+                });
+
+                if (emailResult.delivered) {
+                    emailsSent++;
+                } else {
+                    emailsFailed++;
+                }
+            }
+
+            const timestamp = Date.now();
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            const messageId =
+                emailResult.messageId || `<${timestamp}.${rand}@mail.stalwartlc.com>`;
+
+            let savedMessage: Message | null = null;
+            if (sendMessage || sendEmail) {
+                savedMessage = await this.model.create({
+                    subject,
+                    from: senderEmail,
+                    senderName,
+                    senderRole: role,
+                    senderId:
+                        headerId && Types.ObjectId.isValid(headerId)
+                            ? new Types.ObjectId(headerId)
+                            : undefined,
+                    to: client.email,
+                    recipientName: clientName,
+                    cc: ccForClient,
+                    body: content,
+                    message: content,
+                    direction: 'outbound',
+                    status: 'sent',
+                    channel: 'email',
+                    category: 'client_update',
+                    deliveryChannels,
+                    emailStatus: emailResult.status,
+                    emailProvider: emailResult.provider,
+                    emailError: emailResult.error,
+                    matterId: resolvedMatter?._id || undefined,
+                    matterTitle,
+                    clientId: client._id,
+                    clientName,
+                    attachments: Array.isArray(body?.attachments) ? body.attachments : [],
+                    mxServer: 'mail.stalwartlc.com',
+                    messageId,
+                    sentAt: new Date(),
+                    isRead: false,
+                });
+                messagesSaved++;
+            }
+
+            // Best-effort audit log
+            try {
+                if (headerId && Types.ObjectId.isValid(headerId)) {
+                    await this.auditLogModel.create({
+                        userId: new Types.ObjectId(headerId),
+                        action: 'ADMIN_CLIENT_UPDATE_SENT',
+                        entityType: 'Client',
+                        entityId: client._id as Types.ObjectId,
+                        clientId: client._id as Types.ObjectId,
+                        matterId: resolvedMatter?._id as Types.ObjectId | undefined,
+                        metadata: {
+                            subject,
+                            deliveryChannels,
+                            emailStatus: emailResult.status,
+                            to: client.email,
+                            cc: ccForClient,
+                        },
+                    });
+                }
+            } catch {
+                // Never break update delivery due to audit log
+            }
+
+            results.push({
+                clientId: client._id.toString(),
+                clientName,
+                email: client.email,
+                cc: ccForClient,
+                messageId: savedMessage?._id?.toString(),
+                messageSaved: Boolean(savedMessage),
+                emailStatus: emailResult.status,
+                emailError: emailResult.error,
+            });
+        }
+
+        const summaryParts: string[] = [];
+        if (sendMessage) {
+            summaryParts.push(
+                `${messagesSaved} in-app ${messagesSaved === 1 ? 'message' : 'messages'} saved`,
+            );
+        }
+        if (sendEmail) {
+            if (emailsSent > 0) {
+                summaryParts.push(
+                    `${emailsSent} ${emailsSent === 1 ? 'email' : 'emails'} delivered`,
+                );
+            } else if (!emailConfig.configured) {
+                summaryParts.push('email queued (SMTP not yet configured on server)');
+            } else {
+                summaryParts.push(`${emailsFailed} email delivery failed`);
+            }
+        }
+
+        return {
+            message: `Client update processed for ${targetClients.length} ${targetClients.length === 1 ? 'client' : 'clients'}: ${summaryParts.join(', ')}.`,
+            totalClients: targetClients.length,
+            messagesSaved,
+            emailsSent,
+            emailsFailed,
+            smtpConfigured: emailConfig.configured,
+            emailProvider: emailConfig.provider,
+            emailConfigHint: !emailConfig.configured ? (emailConfig as any).hint : undefined,
+            results,
+        };
+    }
+
     @Post('send')
-    async sendEmail(@Body() body: any) {
+    async sendEmail(
+        @Body() body: any,
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-name') headerName?: string,
+        @Headers('x-user-email') headerEmail?: string,
+    ) {
         const timestamp = Date.now();
         const rand = Math.floor(1000 + Math.random() * 9000);
-        const messageId = `<${timestamp}.${rand}@mail.stalwartlc.com>`;
+        const subject = body.subject || 'Official Legal Correspondence';
+        const content = body.body || body.message || '';
+        const senderName = body.senderName || headerName || 'Stalwart Law Consult';
+        const senderEmail = body.from || headerEmail || 'counsel@stalwartlc.com';
+
+        const emailResult = body.to
+            ? await this.emailService.sendEmail({
+                to: body.to,
+                cc: Array.isArray(body.cc) ? body.cc : [],
+                bcc: Array.isArray(body.bcc) ? body.bcc : [],
+                subject,
+                body: content,
+                clientName: body.clientName || body.recipientName,
+                matterTitle: body.matterTitle,
+                senderName,
+                senderEmail,
+                senderRole: headerRole,
+            })
+            : { delivered: false, status: 'skipped' as const, provider: 'none' as const, error: undefined, messageId: undefined };
+
+        const messageId = emailResult.messageId || `<${timestamp}.${rand}@mail.stalwartlc.com>`;
 
         const messageData = {
-            subject: body.subject || 'Official Legal Correspondence',
-            from: body.from || 'counsel@stalwartlc.com',
-            senderName: body.senderName || 'Babatunde Adeleke, SAN (Stalwart Law Consult)',
+            subject,
+            from: senderEmail,
+            senderName,
+            senderRole: headerRole,
             to: body.to,
             recipientName: body.recipientName || body.to,
             cc: body.cc || [],
             bcc: body.bcc || [],
-            body: body.body || body.message || '',
-            message: body.body || body.message || '',
+            body: content,
+            message: content,
             direction: 'outbound',
             status: 'sent',
+            channel: 'email',
+            category: body.clientId ? 'client_update' : 'general',
+            deliveryChannels: ['message', 'email'],
+            emailStatus: emailResult.status,
+            emailProvider: emailResult.provider,
+            emailError: emailResult.error,
             matterId: body.matterId || undefined,
             matterTitle: body.matterTitle || undefined,
             clientId: body.clientId || undefined,
@@ -343,7 +673,25 @@ export class CommunicationsController {
         if (query.direction) filter.direction = query.direction;
         if (query.status) filter.status = query.status;
         if (query.matterId) filter.matterId = query.matterId;
-        if (query.clientId) filter.clientId = query.clientId;
+        if (query.category) filter.category = query.category;
+
+        const clientClauses: any[] = [];
+        if (query.clientId) {
+            clientClauses.push({ clientId: query.clientId });
+            if (Types.ObjectId.isValid(query.clientId)) {
+                clientClauses.push({ clientId: new Types.ObjectId(query.clientId) });
+            }
+        }
+        if (query.email) {
+            const escaped = String(query.email).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(`^${escaped}$`, 'i');
+            clientClauses.push({ to: regex });
+            clientClauses.push({ cc: regex });
+        }
+        if (clientClauses.length > 0) {
+            filter.$or = clientClauses;
+        }
+
         if (query.channel) {
             filter.channel = query.channel;
         } else if (!query.includeChat) {

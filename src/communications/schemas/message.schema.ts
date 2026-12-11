@@ -27,7 +27,12 @@ export class Message extends Document {
   @Prop({ default: 'mail.stalwartlc.com' }) mxServer?: string;
   @Prop() messageId?: string;
   @Prop() threadId?: string;
-  @Prop({ default: 'email' }) channel?: string; // 'email' | 'chat'
+  @Prop({ default: 'email' }) channel?: string; // 'email' | 'chat' | 'client_update'
+  @Prop({ default: 'general' }) category?: string; // 'general' | 'client_update'
+  @Prop({ type: [String], default: [] }) deliveryChannels?: string[]; // ['message', 'email']
+  @Prop({ default: 'not_configured' }) emailStatus?: string; // 'sent' | 'failed' | 'not_configured' | 'skipped'
+  @Prop() emailProvider?: string;
+  @Prop() emailError?: string;
   @Prop() senderAvatar?: string;
   @Prop() senderRole?: string;
   @Prop() sentAt?: Date;
