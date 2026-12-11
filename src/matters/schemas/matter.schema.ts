@@ -9,6 +9,47 @@ export const COURTS = [
 ] as const;
 export type CourtName = typeof COURTS[number];
 
+export const NIGERIAN_STATES = [
+  'Abia',
+  'Adamawa',
+  'Akwa Ibom',
+  'Anambra',
+  'Bauchi',
+  'Bayelsa',
+  'Benue',
+  'Borno',
+  'Cross River',
+  'Delta',
+  'Ebonyi',
+  'Edo',
+  'Ekiti',
+  'Enugu',
+  'FCT - Abuja',
+  'Gombe',
+  'Imo',
+  'Jigawa',
+  'Kaduna',
+  'Kano',
+  'Katsina',
+  'Kebbi',
+  'Kogi',
+  'Kwara',
+  'Lagos',
+  'Nasarawa',
+  'Niger',
+  'Ogun',
+  'Ondo',
+  'Osun',
+  'Oyo',
+  'Plateau',
+  'Rivers',
+  'Sokoto',
+  'Taraba',
+  'Yobe',
+  'Zamfara',
+] as const;
+export type NigerianState = typeof NIGERIAN_STATES[number];
+
 @Schema({ timestamps: true })
 export class Matter extends Document {
   @Prop({ required: true, unique: true }) matterNumber: string;
@@ -18,6 +59,7 @@ export class Matter extends Document {
   @Prop({ default: 'Litigation' }) matterType?: string;
   @Prop() suitNumber?: string;
   @Prop({ enum: [...COURTS, ''] }) courtName?: string;
+  @Prop() state?: string;
   @Prop({ default: 'active' }) status: string;
   @Prop({ default: 'normal' }) priority: string;
   @Prop({ type: Types.ObjectId, ref: 'User' }) assignedPartnerId?: Types.ObjectId;

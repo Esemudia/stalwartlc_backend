@@ -55,6 +55,12 @@ export class MattersController {
         } else if (payload.court?.suitNumber && !payload.suitNumber) {
             payload.suitNumber = payload.court.suitNumber;
         }
+        if (payload.state !== undefined) {
+            payload.state = String(payload.state).trim();
+            payload.court = { ...(payload.court || {}), location: payload.state };
+        } else if (payload.court?.location && !payload.state) {
+            payload.state = String(payload.court.location).trim();
+        }
         const createdMatter = new this.matterModel(payload);
         return await createdMatter.save();
     }
@@ -118,6 +124,12 @@ export class MattersController {
             payload.court = { ...(payload.court || {}), suitNumber: payload.suitNumber, caseNumber: payload.suitNumber };
         } else if (payload.court?.suitNumber && !payload.suitNumber) {
             payload.suitNumber = payload.court.suitNumber;
+        }
+        if (payload.state !== undefined) {
+            payload.state = String(payload.state).trim();
+            payload.court = { ...(payload.court || {}), location: payload.state };
+        } else if (payload.court?.location && !payload.state) {
+            payload.state = String(payload.court.location).trim();
         }
         return await this.matterModel.findByIdAndUpdate(id, payload, { new: true }).exec();
     }
