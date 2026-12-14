@@ -16,6 +16,10 @@ export class Client extends Document {
   @Prop({ type: [{ type: Types.ObjectId, ref: 'User' }] }) assignedLawyers: Types.ObjectId[];
   @Prop({ default: 'active' }) status: string;
   @Prop() notes?: string;
+  @Prop() passwordHash?: string;
+  @Prop() passwordUpdatedAt?: Date;
+  @Prop() resetPasswordTokenHash?: string;
+  @Prop() resetPasswordExpiresAt?: Date;
   @Prop({ type: Types.ObjectId, ref: 'User' }) createdBy: Types.ObjectId;
 }
 
