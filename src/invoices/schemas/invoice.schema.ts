@@ -6,6 +6,15 @@ import { Case } from '../../cases/schemas/case.schema';
 
 export type InvoiceDocument = Invoice & Document;
 
+export interface InvoicePaymentEntry {
+    amount: number;
+    paidAt: Date;
+    method?: string;
+    reference?: string;
+    note?: string;
+    recordedBy?: string;
+}
+
 @Schema({ timestamps: true })
 export class Invoice {
     @ApiProperty()
@@ -24,8 +33,20 @@ export class Invoice {
     @Prop({ required: true })
     amount: number;
 
-    @ApiProperty({ enum: ['paid', 'pending', 'overdue'] })
-    @Prop({ required: true, default: 'pending', enum: ['paid', 'pending', 'overdue'] })
+    @ApiProperty()
+    @Prop({ default: 0 })
+    amountPaid: number;
+
+    @ApiProperty()
+    @Prop()
+    outstandingBalance?: number;
+
+    @ApiProperty({ type: [Object] })
+    @Prop({ type: [Object], default: [] })
+    payments: InvoicePaymentEntry[];
+
+    @ApiProperty({ enum: ['paid', 'partial', 'pending', 'overdue'] })
+    @Prop({ required: true, default: 'pending', enum: ['paid', 'partial', 'pending', 'overdue'] })
     status: string;
 
     @ApiProperty()

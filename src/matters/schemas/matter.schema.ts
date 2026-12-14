@@ -68,6 +68,12 @@ export class Matter extends Document {
   @Prop({ type: Object }) court?: { name?: string, suitNumber?: string, caseNumber?: string, location?: string, judge?: string, division?: string };
   @Prop() opposingParty?: string;
   @Prop() opposingCounsel?: string;
+  @Prop() policeStation?: string;
+  @Prop() investigatingOfficer?: string;
+  @Prop() investigationRef?: string;
+  @Prop() transactionRef?: string;
+  @Prop() transactionValue?: string;
+  @Prop() counterparty?: string;
   @Prop({ type: Object }) importantDates?: { filingDate?: Date, nextCourtDate?: Date, deadline?: Date };
   @Prop({ default: Date.now }) openedAt: Date;
   @Prop() closedAt?: Date;
