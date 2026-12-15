@@ -408,10 +408,16 @@ export class CommunicationsController {
         if (body?.matterId && Types.ObjectId.isValid(body.matterId)) {
             resolvedMatter = await this.matterModel.findById(body.matterId).exec();
         }
+        const resolvedSuitNo = String(
+            resolvedMatter?.suitNumber ||
+                resolvedMatter?.court?.suitNumber ||
+                resolvedMatter?.court?.caseNumber ||
+                '',
+        ).trim();
         const matterTitle =
             body?.matterTitle ||
             (resolvedMatter
-                ? `${resolvedMatter.matterNumber ? `[${resolvedMatter.matterNumber}] ` : ''}${resolvedMatter.title}`
+                ? `${resolvedMatter.matterNumber ? `[${resolvedMatter.matterNumber}] ` : ''}${resolvedMatter.title}${resolvedSuitNo ? ` • Suit No: ${resolvedSuitNo}` : ''}`
                 : undefined);
 
         const senderName = (
@@ -762,7 +768,11 @@ export class CommunicationsController {
         if (query.direction) filter.direction = query.direction;
         if (query.status) filter.status = query.status;
         if (query.matterId) filter.matterId = query.matterId;
-        if (query.category) filter.category = query.category;
+        if (query.category) {
+            filter.category = query.category;
+        } else {
+            filter.category = { $ne: 'task_notification' };
+        }
 
         const clientClauses: any[] = [];
         if (query.clientId) {

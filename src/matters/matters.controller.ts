@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Headers, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Param, Headers, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Matter } from './schemas/matter.schema';
@@ -26,6 +26,11 @@ export class MattersController {
     private isAdminRole(role?: string): boolean {
         const normalized = (role || '').toLowerCase().trim();
         return ['super_admin', 'superadmin', 'admin', 'managing_partner', 'exec_secretary'].includes(normalized);
+    }
+
+    private isSuperAdminRole(role?: string): boolean {
+        const normalized = (role || '').toLowerCase().trim();
+        return ['super_admin', 'superadmin', 'managing_partner'].includes(normalized);
     }
 
     private async resolveLawyerUserIds(headerId?: string, headerEmail?: string, headerName?: string): Promise<Types.ObjectId[]> {
@@ -342,6 +347,61 @@ export class MattersController {
             throw new ForbiddenException('Only Administrators have permission to close matters.');
         }
         return await this.matterModel.findByIdAndUpdate(id, { status: 'closed', closedAt: new Date() }, { new: true }).exec();
+    }
+
+    @Delete(':id')
+    async deleteMatter(
+        @Param('id') id: string,
+        @Body() body?: { reason?: string; userRole?: string },
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const role = body?.userRole || headerRole;
+        if (!this.isSuperAdminRole(role)) {
+            throw new ForbiddenException(
+                'Only Super Administrators have permission to permanently delete cases/matters.',
+            );
+        }
+        if (!Types.ObjectId.isValid(id)) {
+            throw new BadRequestException('Invalid matter identifier.');
+        }
+
+        const matter = await this.matterModel.findById(id).exec();
+        if (!matter) {
+            throw new NotFoundException(`Matter ${id} not found`);
+        }
+
+        await this.matterModel.findByIdAndDelete(id).exec();
+
+        // Best-effort audit trail for permanent case deletion
+        try {
+            if (headerId && Types.ObjectId.isValid(headerId)) {
+                await this.auditLogModel.create({
+                    userId: new Types.ObjectId(headerId),
+                    action: 'MATTER_DELETED',
+                    entityType: 'Matter',
+                    entityId: matter._id as Types.ObjectId,
+                    clientId: matter.clientId as Types.ObjectId | undefined,
+                    metadata: {
+                        matterNumber: matter.matterNumber,
+                        matterTitle: matter.title,
+                        matterType: matter.matterType,
+                        status: matter.status,
+                        deletedBy: headerName || headerEmail || 'Super Administrator',
+                        reason: (body?.reason || '').toString().trim() || 'Case permanently deleted by Super Administrator',
+                    },
+                });
+            }
+        } catch {
+            // Do not fail delete on audit log error
+        }
+
+        return {
+            message: `Case "${matter.title}" (${matter.matterNumber || id}) has been permanently deleted.`,
+            deletedId: id,
+        };
     }
 }
 

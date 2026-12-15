@@ -4,6 +4,8 @@ import { Document as MongooseDoc, Types } from 'mongoose';
 export const DOCUMENT_CATEGORIES = [
   'Court Processes',
   'Exhibits',
+  'Judgement',
+  'Ruling',
   'Agreements',
   'Letter',
   'Petition',

@@ -78,6 +78,8 @@ export class DocumentsController {
 
         const lower = raw.toLowerCase();
         if (lower.includes('exhibit') || lower.includes('evidence')) return 'Exhibits';
+        if (lower.includes('judgement') || lower.includes('judgment')) return 'Judgement';
+        if (lower.includes('ruling')) return 'Ruling';
         if (lower.includes('agreement') || lower.includes('contract')) return 'Agreements';
         if (lower.includes('letter') || lower.includes('correspondence')) return 'Letter';
         if (lower.includes('petition')) return 'Petition';
@@ -904,9 +906,13 @@ export class DocumentsController {
                 .find({
                     matterId: { $in: identifiers },
                 })
+                .sort({ createdAt: -1, filingdate: -1, _id: -1 })
                 .exec();
         }
-        return await this.documentModel.find().exec();
+        return await this.documentModel
+            .find()
+            .sort({ createdAt: -1, filingdate: -1, _id: -1 })
+            .exec();
     }
 
     @Get(':id')
@@ -936,6 +942,56 @@ export class DocumentsController {
             }
         }
         return doc;
+    }
+
+    // Bulk move multiple uploaded documents to a target category (Administrators only)
+    @Patch('bulk-category')
+    async bulkUpdateCategory(
+        @Body() body: { documentIds: string[]; category: string; reason?: string; userRole?: string },
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const role = body?.userRole || headerRole;
+        if (!this.isAdminRole(role)) {
+            throw new ForbiddenException(
+                'Only Administrators have permission to bulk move documents across categories.',
+            );
+        }
+
+        const rawIds = Array.isArray(body?.documentIds) ? body.documentIds : [];
+        const validIds = Array.from(new Set(rawIds))
+            .filter(id => Types.ObjectId.isValid(id))
+            .map(id => new Types.ObjectId(id));
+
+        if (validIds.length === 0) {
+            throw new BadRequestException('Select at least one document to move.');
+        }
+
+        const nextCategory = this.normalizeCategory(body?.category);
+        const result = await this.documentModel
+            .updateMany({ _id: { $in: validIds } }, { $set: { category: nextCategory } })
+            .exec();
+
+        await this.writeAuditLog({
+            headerId,
+            headerEmail,
+            action: 'DOCUMENT_CATEGORY_BULK_MOVED',
+            metadata: {
+                documentIds: validIds.map(v => v.toString()),
+                count: result.modifiedCount || validIds.length,
+                newCategory: nextCategory,
+                movedBy: headerName || headerEmail || 'Administrator',
+                reason: (body?.reason || '').toString().trim() || `Bulk moved to ${nextCategory}`,
+            },
+        });
+
+        return {
+            message: `Moved ${validIds.length} ${validIds.length === 1 ? 'document' : 'documents'} to "${nextCategory}".`,
+            modifiedCount: result.modifiedCount || 0,
+            category: nextCategory,
+        };
     }
 
     // Direct category correction for Administrators (non-admins are routed through approval)
