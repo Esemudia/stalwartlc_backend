@@ -18,7 +18,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { AppDocument } from './schemas/document.schema';
+import { AppDocument, DOCUMENT_CATEGORIES, type DocumentCategory } from './schemas/document.schema';
 import {
     DocumentAlterationRequest,
     DocumentAlterationType,
@@ -67,12 +67,29 @@ export class DocumentsController {
         ].includes(normalized);
     }
 
-    private normalizeCategory(category?: string): 'Court Processes' | 'Exhibits' {
-        return category &&
-            (category.toLowerCase().includes('exhibit') ||
-                category.toLowerCase().includes('evidence'))
-            ? 'Exhibits'
-            : 'Court Processes';
+    private normalizeCategory(category?: string): DocumentCategory {
+        const raw = (category || '').trim();
+        if (!raw) return 'Court Processes';
+
+        const exact = DOCUMENT_CATEGORIES.find(
+            c => c.toLowerCase() === raw.toLowerCase(),
+        );
+        if (exact) return exact;
+
+        const lower = raw.toLowerCase();
+        if (lower.includes('exhibit') || lower.includes('evidence')) return 'Exhibits';
+        if (lower.includes('agreement') || lower.includes('contract')) return 'Agreements';
+        if (lower.includes('letter') || lower.includes('correspondence')) return 'Letter';
+        if (lower.includes('petition')) return 'Petition';
+        if (lower.includes('affidavit')) return 'Affidavit';
+        if (lower.includes('pleading')) return 'Court Pleadings';
+        if (lower.includes('deed')) return 'Deed';
+        if (lower === 'will' || lower.includes('testament')) return 'Will';
+        if (lower.includes('trust')) return 'Trust';
+        if (lower.includes('business')) return 'Business Documents';
+        if (lower.includes('general')) return 'General Documents';
+        if (lower.includes('other')) return 'Others';
+        return 'Court Processes';
     }
 
     private parseFilingDate(raw?: any): Date | undefined {
@@ -919,6 +936,73 @@ export class DocumentsController {
             }
         }
         return doc;
+    }
+
+    // Direct category correction for Administrators (non-admins are routed through approval)
+    @Patch(':id/category')
+    async updateCategory(
+        @Param('id') id: string,
+        @Body() body: { category: string; reason?: string; userRole?: string },
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        if (!Types.ObjectId.isValid(id)) {
+            throw new BadRequestException('Invalid document identifier.');
+        }
+
+        const role = body?.userRole || headerRole;
+        const nextCategory = this.normalizeCategory(body?.category);
+
+        // Non-admins must still go through the Admin approval queue
+        if (!this.isAdminRole(role)) {
+            return await this.createAlterationRequestInternal({
+                documentId: id,
+                actionType: 'edit',
+                body: {
+                    category: nextCategory,
+                    reason:
+                        (body?.reason || '').toString().trim() ||
+                        `Requesting category correction to "${nextCategory}"`,
+                },
+                headerRole,
+                headerId,
+                headerEmail,
+                headerName,
+            });
+        }
+
+        const doc = await this.documentModel.findById(id).exec();
+        if (!doc) {
+            throw new NotFoundException(`Document ${id} not found`);
+        }
+
+        const previousCategory = doc.category || 'Court Processes';
+        doc.category = nextCategory;
+        const updated = await doc.save();
+
+        await this.writeAuditLog({
+            headerId,
+            headerEmail,
+            action: 'DOCUMENT_CATEGORY_CORRECTED',
+            entityId: doc._id as Types.ObjectId,
+            matterId: doc.matterId as Types.ObjectId | undefined,
+            metadata: {
+                documentNumber: doc.documentNumber,
+                documentName: doc.name,
+                previousCategory,
+                newCategory: nextCategory,
+                correctedBy: headerName || headerEmail || 'Administrator',
+                reason: body?.reason || 'Category corrected by Administrator',
+            },
+        });
+
+        return {
+            message: `Document category updated from "${previousCategory}" to "${nextCategory}".`,
+            document: updated,
+            requiresApproval: false,
+        };
     }
 
     // All post-upload edits MUST go through admin approval — never mutate directly

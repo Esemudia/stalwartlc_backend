@@ -12,6 +12,11 @@ export class Message extends Document {
   @Prop({ type: [String], default: [] }) bcc?: string[];
   @Prop() body?: string;
   @Prop() message?: string; // backwards compatibility
+  @Prop() nextStep?: string; // Action / Next Step attached to an update
+  @Prop() followUpDate?: Date; // Follow-up calendar date/time
+  @Prop() followUpTime?: string;
+  @Prop() followUpLocation?: string;
+  @Prop({ type: Types.ObjectId, ref: 'Event' }) followUpEventId?: Types.ObjectId;
   @Prop({ default: 'inbound' }) direction: string; // 'inbound' | 'outbound'
   @Prop({ default: 'received' }) status: string; // 'received' | 'sent' | 'draft'
   @Prop({ type: Types.ObjectId, ref: 'Matter' }) matterId?: Types.ObjectId;

@@ -7,11 +7,22 @@ import { json, urlencoded } from 'express';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Enable CORS for frontend first so all responses include CORS headers
+  // Enable CORS with explicit headers (Safari strictly rejects wildcard allowedHeaders on custom-header preflights)
   app.enableCors({
-    origin: '*',
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    allowedHeaders: '*',
+    origin: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'Origin',
+      'X-Requested-With',
+      'x-user-role',
+      'x-user-id',
+      'x-user-email',
+      'x-user-name',
+    ],
+    exposedHeaders: ['Content-Disposition'],
   });
 
   // Increase body size limit for large payload uploads

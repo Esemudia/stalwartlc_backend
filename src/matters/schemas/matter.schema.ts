@@ -68,6 +68,13 @@ export class Matter extends Document {
   @Prop({ type: Object }) court?: { name?: string, suitNumber?: string, caseNumber?: string, location?: string, judge?: string, division?: string };
   @Prop() opposingParty?: string;
   @Prop() opposingCounsel?: string;
+  @Prop({ type: Object }) opposingCounselDetails?: {
+    name?: string;
+    firm?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+  };
   @Prop() policeStation?: string;
   @Prop() investigatingOfficer?: string;
   @Prop() investigationRef?: string;

@@ -18,6 +18,7 @@ import { User } from '../users/schemas/user.schema';
 import { Matter } from '../matters/schemas/matter.schema';
 import { Client } from '../clients/schemas/client.schema';
 import { AuditLog } from '../audit/schemas/auditlog.schema';
+import { Event } from '../events/schemas/event.schema';
 import { ChatGateway } from './chat.gateway';
 import { EmailService } from './email.service';
 import * as dns from 'dns';
@@ -30,6 +31,7 @@ export class CommunicationsController {
         @InjectModel(Matter.name) private readonly matterModel: Model<Matter>,
         @InjectModel(Client.name) private readonly clientModel: Model<Client>,
         @InjectModel(AuditLog.name) private readonly auditLogModel: Model<AuditLog>,
+        @InjectModel(Event.name) private readonly eventModel: Model<Event>,
         private readonly chatGateway: ChatGateway,
         private readonly emailService: EmailService,
     ) { }
@@ -316,6 +318,47 @@ export class CommunicationsController {
             throw new BadRequestException('Update message content is required.');
         }
 
+        const nextStep = (body?.nextStep || body?.actionNextStep || '').toString().trim();
+        const followUpDateRaw = (body?.followUpDate || '').toString().trim();
+        const followUpTimeRaw = (body?.followUpTime || '').toString().trim();
+        const followUpLocation = (body?.followUpLocation || '').toString().trim();
+        const scheduleCalendarFollowUp = body?.scheduleCalendarFollowUp !== false;
+
+        let parsedFollowUpStart: Date | undefined;
+        let parsedFollowUpEnd: Date | undefined;
+        let followUpDateLabel: string | undefined;
+
+        if (followUpDateRaw) {
+            const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(followUpDateRaw);
+            const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(followUpTimeRaw);
+            const hours = timeMatch ? Math.min(23, Math.max(0, Number(timeMatch[1]))) : 10;
+            const minutes = timeMatch ? Math.min(59, Math.max(0, Number(timeMatch[2]))) : 0;
+
+            const candidate = dateOnlyMatch
+                ? new Date(
+                      Number(dateOnlyMatch[1]),
+                      Number(dateOnlyMatch[2]) - 1,
+                      Number(dateOnlyMatch[3]),
+                      hours,
+                      minutes,
+                      0,
+                  )
+                : new Date(followUpDateRaw);
+
+            if (!Number.isNaN(candidate.getTime())) {
+                parsedFollowUpStart = candidate;
+                parsedFollowUpEnd = new Date(candidate.getTime() + 60 * 60 * 1000);
+                const formattedDate = candidate.toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                });
+                followUpDateLabel = followUpTimeRaw
+                    ? `${formattedDate} at ${followUpTimeRaw}`
+                    : formattedDate;
+            }
+        }
+
         const sendMessage = body?.sendMessage !== false;
         const sendEmail = body?.sendEmail !== false;
         if (!sendMessage && !sendEmail) {
@@ -395,6 +438,7 @@ export class CommunicationsController {
         let messagesSaved = 0;
         let emailsSent = 0;
         let emailsFailed = 0;
+        let calendarEventsCreated = 0;
         const results: any[] = [];
 
         for (const client of targetClients) {
@@ -439,12 +483,44 @@ export class CommunicationsController {
                     senderName,
                     senderEmail,
                     senderRole: role,
+                    nextStep: nextStep || undefined,
+                    followUpDateLabel,
+                    followUpLocation: followUpLocation || undefined,
                 });
 
                 if (emailResult.delivered) {
                     emailsSent++;
                 } else {
                     emailsFailed++;
+                }
+            }
+
+            let createdFollowUpEvent: Event | null = null;
+            if (parsedFollowUpStart && parsedFollowUpEnd && scheduleCalendarFollowUp) {
+                try {
+                    const eventTitle = nextStep
+                        ? `Follow-Up: ${nextStep.length > 75 ? nextStep.slice(0, 72) + '...' : nextStep}`
+                        : `Follow-Up: ${subject}`;
+                    createdFollowUpEvent = await this.eventModel.create({
+                        title: eventTitle,
+                        type: 'follow_up',
+                        matterId: resolvedMatter?._id || undefined,
+                        clientId: client._id,
+                        createdBy:
+                            headerId && Types.ObjectId.isValid(headerId)
+                                ? new Types.ObjectId(headerId)
+                                : undefined,
+                        startDate: parsedFollowUpStart,
+                        endDate: parsedFollowUpEnd,
+                        location: followUpLocation || undefined,
+                        description: nextStep
+                            ? `Action / Next Step: ${nextStep}\n\nUpdate (${subject}):\n${content}`
+                            : `Follow-up from update (${subject}):\n${content}`,
+                        reminders: [{ minutesBefore: 1440 }],
+                    });
+                    calendarEventsCreated++;
+                } catch {
+                    // Do not fail update delivery if calendar event creation fails
                 }
             }
 
@@ -469,6 +545,11 @@ export class CommunicationsController {
                     cc: ccForClient,
                     body: content,
                     message: content,
+                    nextStep: nextStep || undefined,
+                    followUpDate: parsedFollowUpStart || undefined,
+                    followUpTime: followUpTimeRaw || undefined,
+                    followUpLocation: followUpLocation || undefined,
+                    followUpEventId: createdFollowUpEvent?._id || undefined,
                     direction: 'outbound',
                     status: 'sent',
                     channel: 'email',
@@ -520,6 +601,7 @@ export class CommunicationsController {
                 cc: ccForClient,
                 messageId: savedMessage?._id?.toString(),
                 messageSaved: Boolean(savedMessage),
+                followUpEventId: createdFollowUpEvent?._id?.toString(),
                 emailStatus: emailResult.status,
                 emailError: emailResult.error,
             });
@@ -543,12 +625,19 @@ export class CommunicationsController {
             }
         }
 
+        if (calendarEventsCreated > 0) {
+            summaryParts.push(
+                `${calendarEventsCreated} follow-up calendar ${calendarEventsCreated === 1 ? 'event' : 'events'} scheduled`,
+            );
+        }
+
         return {
             message: `Client update processed for ${targetClients.length} ${targetClients.length === 1 ? 'client' : 'clients'}: ${summaryParts.join(', ')}.`,
             totalClients: targetClients.length,
             messagesSaved,
             emailsSent,
             emailsFailed,
+            calendarEventsCreated,
             smtpConfigured: emailConfig.configured,
             emailProvider: emailConfig.provider,
             emailConfigHint: !emailConfig.configured ? (emailConfig as any).hint : undefined,

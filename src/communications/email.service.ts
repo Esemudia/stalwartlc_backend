@@ -12,6 +12,9 @@ export interface SendClientEmailParams {
   senderName?: string;
   senderEmail?: string;
   senderRole?: string;
+  nextStep?: string;
+  followUpDateLabel?: string;
+  followUpLocation?: string;
 }
 
 export interface EmailDeliveryResult {
@@ -77,6 +80,14 @@ export class EmailService {
     const matterBadge = params.matterTitle
       ? `<div style="margin:0 0 18px 0;padding:10px 14px;background:#f4f6fa;border-left:3px solid #D5AA6D;border-radius:4px;font-size:12px;color:#1e293b;"><strong>Matter Reference:</strong> ${this.escapeHtml(params.matterTitle)}</div>`
       : '';
+    const nextStepSection =
+      params.nextStep || params.followUpDateLabel
+        ? `<div style="margin:0 0 22px 0;padding:14px 16px;background:#fffbeb;border:1px solid #f59e0b;border-left:4px solid #D5AA6D;border-radius:6px;font-size:13px;color:#1e293b;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#92400e;margin-bottom:6px;">Action / Next Step &amp; Follow-Up</div>
+            ${params.nextStep ? `<div style="margin-bottom:${params.followUpDateLabel ? '8px' : '0'};line-height:1.55;"><strong>Next Step:</strong> ${this.escapeHtml(params.nextStep).replace(/\r?\n/g, '<br />')}</div>` : ''}
+            ${params.followUpDateLabel ? `<div style="font-size:12px;color:#0B1E3B;"><strong>Follow-Up Calendar Date:</strong> ${this.escapeHtml(params.followUpDateLabel)}${params.followUpLocation ? ` &bull; ${this.escapeHtml(params.followUpLocation)}` : ''}</div>` : ''}
+          </div>`
+        : '';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -98,6 +109,7 @@ export class EmailService {
               ${matterBadge}
               <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#334155;">${greeting}</p>
               <div style="font-size:14px;line-height:1.7;color:#1f2937;margin:0 0 24px 0;">${formattedBody}</div>
+              ${nextStepSection}
               <div style="padding-top:16px;border-top:1px solid #e5e7eb;font-size:13px;color:#334155;">
                 <div style="font-weight:600;color:#0B1E3B;">${senderName}</div>
                 <div style="font-size:11px;color:#64748b;margin-top:2px;">${senderRole} • Stalwart Law Consult</div>
@@ -134,7 +146,11 @@ export class EmailService {
     }
 
     const html = this.buildHtmlTemplate(params);
-    const text = `${params.clientName ? `Dear ${params.clientName},\n\n` : ''}${params.matterTitle ? `Matter: ${params.matterTitle}\n\n` : ''}${params.body}\n\n--\n${params.senderName || 'Administration'}\nStalwart Law Consult`;
+    const nextStepText =
+      params.nextStep || params.followUpDateLabel
+        ? `\n\n--- Action / Next Step ---\n${params.nextStep ? `Next Step: ${params.nextStep}\n` : ''}${params.followUpDateLabel ? `Follow-Up Date: ${params.followUpDateLabel}${params.followUpLocation ? ` (${params.followUpLocation})` : ''}\n` : ''}`
+        : '';
+    const text = `${params.clientName ? `Dear ${params.clientName},\n\n` : ''}${params.matterTitle ? `Matter: ${params.matterTitle}\n\n` : ''}${params.body}${nextStepText}\n\n--\n${params.senderName || 'Administration'}\nStalwart Law Consult`;
 
     // 1. SMTP Transport via Nodemailer
     if (config.provider === 'smtp') {

@@ -1,15 +1,32 @@
-import { Controller, Get, Post, Body, Patch, Param, Headers, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Headers, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Matter } from './schemas/matter.schema';
 import { User } from '../users/schemas/user.schema';
+import { Client } from '../clients/schemas/client.schema';
+import { AppDocument } from '../documents/schemas/document.schema';
+import { Invoice } from '../invoices/schemas/invoice.schema';
+import { Event } from '../events/schemas/event.schema';
+import { Message } from '../communications/schemas/message.schema';
+import { AuditLog } from '../audit/schemas/auditlog.schema';
 
 @Controller('api/v1/matters')
 export class MattersController {
     constructor(
         @InjectModel(Matter.name) private matterModel: Model<Matter>,
-        @InjectModel(User.name) private userModel: Model<User>
+        @InjectModel(User.name) private userModel: Model<User>,
+        @InjectModel(Client.name) private clientModel: Model<Client>,
+        @InjectModel(AppDocument.name) private documentModel: Model<AppDocument>,
+        @InjectModel(Invoice.name) private invoiceModel: Model<Invoice>,
+        @InjectModel(Event.name) private eventModel: Model<Event>,
+        @InjectModel(Message.name) private messageModel: Model<Message>,
+        @InjectModel(AuditLog.name) private auditLogModel: Model<AuditLog>,
     ) { }
+
+    private isAdminRole(role?: string): boolean {
+        const normalized = (role || '').toLowerCase().trim();
+        return ['super_admin', 'superadmin', 'admin', 'managing_partner', 'exec_secretary'].includes(normalized);
+    }
 
     private async resolveLawyerUserIds(headerId?: string, headerEmail?: string, headerName?: string): Promise<Types.ObjectId[]> {
         const ids: Types.ObjectId[] = [];
@@ -61,6 +78,21 @@ export class MattersController {
         } else if (payload.court?.location && !payload.state) {
             payload.state = String(payload.court.location).trim();
         }
+        if (payload.opposingParty !== undefined) {
+            payload.opposingParty = String(payload.opposingParty).trim();
+        }
+        if (payload.opposingCounselDetails || payload.opposingCounsel !== undefined) {
+            const details = payload.opposingCounselDetails || {};
+            const resolvedName = String(details.name ?? payload.opposingCounsel ?? '').trim();
+            payload.opposingCounsel = resolvedName;
+            payload.opposingCounselDetails = {
+                name: resolvedName,
+                firm: String(details.firm ?? '').trim(),
+                phone: String(details.phone ?? '').trim(),
+                email: String(details.email ?? '').trim(),
+                address: String(details.address ?? '').trim(),
+            };
+        }
         const createdMatter = new this.matterModel(payload);
         return await createdMatter.save();
     }
@@ -72,6 +104,11 @@ export class MattersController {
         @Headers('x-user-email') headerEmail?: string,
         @Headers('x-user-name') headerName?: string
     ) {
+        if ((headerRole || '').toLowerCase() === 'client') {
+            return await this.matterModel.find({
+                status: { $not: /^archived$/i }
+            }).exec();
+        }
         if (headerRole === 'lawyer') {
             const lawyerIds = await this.resolveLawyerUserIds(headerId, headerEmail, headerName);
             if (lawyerIds.length === 0) {
@@ -99,6 +136,9 @@ export class MattersController {
         if (!matter) {
             throw new NotFoundException(`Matter ${id} not found`);
         }
+        if ((headerRole || '').toLowerCase() === 'client' && String(matter.status || '').toLowerCase() === 'archived') {
+            throw new NotFoundException(`Matter ${id} not found`);
+        }
         if (headerRole === 'lawyer') {
             const lawyerIds = await this.resolveLawyerUserIds(headerId, headerEmail, headerName);
             const isAssigned = lawyerIds.some(lid =>
@@ -112,9 +152,137 @@ export class MattersController {
         return matter;
     }
 
+    @Patch(':id/reassign-client')
+    async reassignClient(
+        @Param('id') id: string,
+        @Body() body: { clientId: string; transferLinkedRecords?: boolean; reason?: string; userRole?: string },
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-id') headerId?: string,
+        @Headers('x-user-email') headerEmail?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        const role = body?.userRole || headerRole;
+        if (!this.isAdminRole(role)) {
+            throw new ForbiddenException('Only Administrators have permission to move a matter to another client.');
+        }
+        if (!Types.ObjectId.isValid(id)) {
+            throw new BadRequestException('Invalid matter identifier.');
+        }
+        const newClientIdRaw = (body?.clientId || '').toString().trim();
+        if (!newClientIdRaw || !Types.ObjectId.isValid(newClientIdRaw)) {
+            throw new BadRequestException('A valid destination client must be selected.');
+        }
+
+        const matter = await this.matterModel.findById(id).exec();
+        if (!matter) {
+            throw new NotFoundException(`Matter ${id} not found`);
+        }
+
+        const targetClient = await this.clientModel.findById(newClientIdRaw).exec();
+        if (!targetClient) {
+            throw new NotFoundException(`Target client ${newClientIdRaw} not found`);
+        }
+
+        const previousClientId = matter.clientId ? matter.clientId.toString() : '';
+        const newClientObjectId = targetClient._id as Types.ObjectId;
+        const newClientIdStr = newClientObjectId.toString();
+
+        const targetClientName =
+            (targetClient.type || '').toLowerCase() === 'corporate'
+                ? targetClient.companyName || targetClient.email || 'Corporate Client'
+                : `${targetClient.firstName || ''} ${targetClient.lastName || ''}`.trim() ||
+                  targetClient.companyName ||
+                  targetClient.email ||
+                  'Client';
+
+        matter.clientId = newClientObjectId;
+        const updatedMatter = await matter.save();
+
+        const transferLinkedRecords = body?.transferLinkedRecords !== false;
+        const transferred = { documents: 0, invoices: 0, events: 0, messages: 0 };
+
+        if (transferLinkedRecords) {
+            const matterIdentifiers: any[] = [matter._id, matter._id.toString()];
+            if (matter.matterNumber) {
+                matterIdentifiers.push(matter.matterNumber);
+            }
+
+            const [docRes, invRes, evRes, msgRes] = await Promise.all([
+                this.documentModel.updateMany(
+                    { matterId: { $in: matterIdentifiers } },
+                    { $set: { clientId: newClientObjectId } },
+                ),
+                this.invoiceModel.updateMany(
+                    { caseId: { $in: matterIdentifiers } },
+                    { $set: { clientId: newClientObjectId } },
+                ),
+                this.eventModel.updateMany(
+                    { matterId: { $in: matterIdentifiers } },
+                    { $set: { clientId: newClientObjectId } },
+                ),
+                this.messageModel.updateMany(
+                    { matterId: { $in: [matter._id, matter._id.toString()] } },
+                    { $set: { clientId: newClientObjectId, clientName: targetClientName } },
+                ),
+            ]);
+
+            transferred.documents = docRes.modifiedCount || 0;
+            transferred.invoices = invRes.modifiedCount || 0;
+            transferred.events = evRes.modifiedCount || 0;
+            transferred.messages = msgRes.modifiedCount || 0;
+        }
+
+        // Best-effort audit trail
+        try {
+            if (headerId && Types.ObjectId.isValid(headerId)) {
+                await this.auditLogModel.create({
+                    userId: new Types.ObjectId(headerId),
+                    action: 'MATTER_CLIENT_REASSIGNED',
+                    entityType: 'Matter',
+                    entityId: matter._id as Types.ObjectId,
+                    matterId: matter._id as Types.ObjectId,
+                    clientId: newClientObjectId,
+                    metadata: {
+                        matterNumber: matter.matterNumber,
+                        matterTitle: matter.title,
+                        previousClientId,
+                        newClientId: newClientIdStr,
+                        newClientName: targetClientName,
+                        transferLinkedRecords,
+                        transferred,
+                        movedBy: headerName || headerEmail || 'Administrator',
+                        reason: (body?.reason || '').toString().trim() || 'Matter moved to correct client by Administrator',
+                    },
+                });
+            }
+        } catch {
+            // Do not fail reassignment on audit log error
+        }
+
+        const movedSummary: string[] = [];
+        if (transferred.documents > 0) movedSummary.push(`${transferred.documents} ${transferred.documents === 1 ? 'document' : 'documents'}`);
+        if (transferred.invoices > 0) movedSummary.push(`${transferred.invoices} ${transferred.invoices === 1 ? 'invoice' : 'invoices'}`);
+        if (transferred.events > 0) movedSummary.push(`${transferred.events} ${transferred.events === 1 ? 'event' : 'events'}`);
+        if (transferred.messages > 0) movedSummary.push(`${transferred.messages} ${transferred.messages === 1 ? 'update' : 'updates'}`);
+
+        const suffix = movedSummary.length > 0 ? ` (${movedSummary.join(', ')} transferred)` : '';
+
+        return {
+            message: `Matter "${matter.title}" moved to ${targetClientName}${suffix}.`,
+            matter: updatedMatter,
+            previousClientId,
+            newClientId: newClientIdStr,
+            newClientName: targetClientName,
+            transferred,
+        };
+    }
+
     @Patch(':id')
     async update(@Param('id') id: string, @Body() updateMatterDto: any) {
         const payload = { ...updateMatterDto };
+        if (payload.clientId && typeof payload.clientId === 'string' && Types.ObjectId.isValid(payload.clientId)) {
+            payload.clientId = new Types.ObjectId(payload.clientId);
+        }
         if (payload.courtName && !payload.court?.name) {
             payload.court = { ...(payload.court || {}), name: payload.courtName };
         } else if (payload.court?.name && !payload.courtName) {
@@ -130,6 +298,21 @@ export class MattersController {
             payload.court = { ...(payload.court || {}), location: payload.state };
         } else if (payload.court?.location && !payload.state) {
             payload.state = String(payload.court.location).trim();
+        }
+        if (payload.opposingParty !== undefined) {
+            payload.opposingParty = String(payload.opposingParty).trim();
+        }
+        if (payload.opposingCounselDetails || payload.opposingCounsel !== undefined) {
+            const details = payload.opposingCounselDetails || {};
+            const resolvedName = String(details.name ?? payload.opposingCounsel ?? '').trim();
+            payload.opposingCounsel = resolvedName;
+            payload.opposingCounselDetails = {
+                name: resolvedName,
+                firm: String(details.firm ?? '').trim(),
+                phone: String(details.phone ?? '').trim(),
+                email: String(details.email ?? '').trim(),
+                address: String(details.address ?? '').trim(),
+            };
         }
         return await this.matterModel.findByIdAndUpdate(id, payload, { new: true }).exec();
     }
