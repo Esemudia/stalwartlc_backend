@@ -716,6 +716,194 @@ export class CommunicationsController {
         return await created.save();
     }
 
+    @Post('client-instruction')
+    async submitClientInstruction(@Body() body: any) {
+        const subject = (body?.subject || '').toString().trim();
+        const content = (body?.body || body?.message || body?.instruction || '').toString().trim();
+        if (!subject) {
+            throw new BadRequestException('Instruction or request subject is required.');
+        }
+        if (!content) {
+            throw new BadRequestException('Please describe your instruction or request.');
+        }
+
+        let client: Client | null = null;
+        if (body?.clientId && Types.ObjectId.isValid(body.clientId)) {
+            client = await this.clientModel.findById(body.clientId).exec();
+        } else if (body?.clientEmail) {
+            const escaped = String(body.clientEmail).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            client = await this.clientModel.findOne({ email: new RegExp(`^${escaped}$`, 'i') }).exec();
+        }
+
+        const clientName =
+            body?.clientName ||
+            (client
+                ? (client.type || '').toLowerCase() === 'corporate'
+                    ? client.companyName || client.email
+                    : `${client.firstName || ''} ${client.lastName || ''}`.trim() || client.email
+                : body?.clientEmail || 'Client');
+        const clientEmail = (client?.email || body?.clientEmail || 'client@portal.stalwartlc.com').toString().trim();
+
+        let resolvedMatter: Matter | null = null;
+        if (body?.matterId && Types.ObjectId.isValid(body.matterId)) {
+            resolvedMatter = await this.matterModel.findById(body.matterId).exec();
+        }
+
+        const resolvedSuitNo = String(
+            resolvedMatter?.suitNumber ||
+                resolvedMatter?.court?.suitNumber ||
+                resolvedMatter?.court?.caseNumber ||
+                '',
+        ).trim();
+        const matterTitle =
+            body?.matterTitle ||
+            (resolvedMatter
+                ? `${resolvedMatter.matterNumber ? `[${resolvedMatter.matterNumber}] ` : ''}${resolvedMatter.title}${resolvedSuitNo ? ` • Suit No: ${resolvedSuitNo}` : ''}`
+                : undefined);
+
+        const requestType = ['instruction', 'matter_request', 'document_request', 'meeting_request', 'general_inquiry'].includes(
+            String(body?.requestType || ''),
+        )
+            ? String(body.requestType)
+            : resolvedMatter
+              ? 'matter_request'
+              : 'instruction';
+
+        const priority = String(body?.priority || '').toLowerCase() === 'urgent' ? 'urgent' : 'normal';
+
+        const saved = await this.model.create({
+            subject,
+            from: clientEmail,
+            senderName: clientName,
+            senderRole: 'client',
+            to: 'counsel@stalwartlc.com',
+            recipientName: 'Stalwart Law Consult',
+            body: content,
+            message: content,
+            direction: 'inbound',
+            status: 'received',
+            channel: 'client_portal',
+            category: 'client_instruction',
+            requestType,
+            priority,
+            requestStatus: 'pending',
+            matterId: resolvedMatter?._id || undefined,
+            matterTitle,
+            clientId: client?._id || (body?.clientId && Types.ObjectId.isValid(body.clientId) ? new Types.ObjectId(body.clientId) : undefined),
+            clientName,
+            mxServer: 'mail.stalwartlc.com',
+            messageId: `<${Date.now()}.${Math.floor(1000 + Math.random() * 9000)}@portal.stalwartlc.com>`,
+            sentAt: new Date(),
+            receivedAt: new Date(),
+            isRead: false,
+        });
+
+        // Best-effort email alert to chambers / assigned counsel
+        try {
+            const notifyTo = process.env.FIRM_NOTIFICATION_EMAIL?.trim() || process.env.SMTP_FROM?.trim();
+            if (notifyTo) {
+                await this.emailService.sendEmail({
+                    to: notifyTo,
+                    subject: `[Client ${priority === 'urgent' ? 'URGENT ' : ''}Instruction] ${subject}`,
+                    body: `Client: ${clientName} (${clientEmail})\nType: ${requestType.replace(/_/g, ' ').toUpperCase()}\n${matterTitle ? `Matter: ${matterTitle}\n` : ''}\nInstruction / Request:\n${content}`,
+                    clientName: 'Stalwart Administration & Counsel',
+                    matterTitle,
+                    senderName: clientName,
+                    senderEmail: clientEmail,
+                    senderRole: 'client',
+                });
+            }
+        } catch {
+            // Never fail instruction submission on email error
+        }
+
+        // Best-effort audit log
+        try {
+            if (client?._id) {
+                await this.auditLogModel.create({
+                    userId: client._id as Types.ObjectId,
+                    action: 'CLIENT_INSTRUCTION_SUBMITTED',
+                    entityType: 'Client',
+                    entityId: client._id as Types.ObjectId,
+                    clientId: client._id as Types.ObjectId,
+                    matterId: resolvedMatter?._id as Types.ObjectId | undefined,
+                    metadata: { subject, requestType, priority, matterTitle },
+                });
+            }
+        } catch {
+            // Ignore audit error
+        }
+
+        return {
+            message: 'Your instruction / request has been submitted to Stalwart Law Consult.',
+            instruction: saved,
+        };
+    }
+
+    @Get('client-instructions')
+    async listClientInstructions(
+        @Query('matterId') matterId?: string,
+        @Query('clientId') clientId?: string,
+        @Query('requestStatus') requestStatus?: string,
+    ) {
+        const filter: Record<string, any> = { category: 'client_instruction' };
+        if (requestStatus && requestStatus !== 'all') {
+            filter.requestStatus = requestStatus;
+        }
+        if (matterId) {
+            filter.$or = Types.ObjectId.isValid(matterId)
+                ? [{ matterId }, { matterId: new Types.ObjectId(matterId) }]
+                : [{ matterId }];
+        }
+        if (clientId) {
+            const cOr = Types.ObjectId.isValid(clientId)
+                ? [{ clientId }, { clientId: new Types.ObjectId(clientId) }]
+                : [{ clientId }];
+            filter.$and = [...(filter.$and || []), { $or: cOr }];
+        }
+        return await this.model.find(filter).sort({ createdAt: -1 }).exec();
+    }
+
+    @Patch('client-instructions/:id/status')
+    async updateClientInstructionStatus(
+        @Param('id') id: string,
+        @Body() body: { requestStatus?: string; adminResponse?: string; respondedBy?: string },
+        @Headers('x-user-role') headerRole?: string,
+        @Headers('x-user-name') headerName?: string,
+    ) {
+        if (headerRole === 'client') {
+            throw new ForbiddenException('Clients cannot update internal handling status.');
+        }
+        if (!Types.ObjectId.isValid(id)) {
+            throw new BadRequestException('Invalid instruction ID.');
+        }
+
+        const nextStatus = ['pending', 'acknowledged', 'in_progress', 'completed'].includes(
+            String(body?.requestStatus || ''),
+        )
+            ? String(body.requestStatus)
+            : 'acknowledged';
+
+        const updateFields: Record<string, any> = {
+            requestStatus: nextStatus,
+            isRead: true,
+            readAt: new Date(),
+            respondedBy: (body?.respondedBy || headerName || 'Counsel / Administration').toString().trim(),
+            respondedAt: new Date(),
+        };
+        if (body?.adminResponse !== undefined) {
+            updateFields.adminResponse = String(body.adminResponse).trim();
+        }
+
+        const updated = await this.model
+            .findByIdAndUpdate(id, { $set: updateFields }, { new: true })
+            .exec();
+        if (!updated) {
+            throw new BadRequestException('Instruction not found.');
+        }
+        return updated;
+    }
+
     @Post('receive')
     async receiveEmail(@Body() body: any) {
         const timestamp = Date.now();

@@ -53,11 +53,36 @@ export class ClientsController {
         return this.clientModel.findOne({ email: new RegExp(`^${escaped}$`, 'i') }).exec();
     }
 
+    private normalizeAddress(dto: any) {
+        if (dto?.address && typeof dto.address === 'object') {
+            return {
+                street: String(dto.address.street || '').trim(),
+                city: String(dto.address.city || '').trim(),
+                state: String(dto.address.state || '').trim(),
+                country: String(dto.address.country || '').trim(),
+            };
+        }
+        const raw = dto?.physicalAddress || (typeof dto?.address === 'string' ? dto.address : '');
+        if (raw && String(raw).trim()) {
+            return {
+                street: String(raw).trim(),
+                city: String(dto?.city || '').trim(),
+                state: String(dto?.state || '').trim(),
+                country: String(dto?.country || '').trim(),
+            };
+        }
+        return undefined;
+    }
+
     @Post()
     async create(@Body() createClientDto: any) {
         const payload = { ...createClientDto };
         if (payload.email) {
             payload.email = String(payload.email).trim().toLowerCase();
+        }
+        const normalizedAddress = this.normalizeAddress(payload);
+        if (normalizedAddress) {
+            payload.address = normalizedAddress;
         }
         if (payload.password) {
             payload.passwordHash = await bcrypt.hash(String(payload.password), 10);

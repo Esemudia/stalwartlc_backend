@@ -17,6 +17,12 @@ export class Message extends Document {
   @Prop() followUpTime?: string;
   @Prop() followUpLocation?: string;
   @Prop({ type: Types.ObjectId, ref: 'Event' }) followUpEventId?: Types.ObjectId;
+  @Prop() requestType?: string; // 'instruction' | 'matter_request' | 'document_request' | 'meeting_request'
+  @Prop() priority?: string; // 'normal' | 'urgent'
+  @Prop() requestStatus?: string; // 'pending' | 'acknowledged' | 'in_progress' | 'completed'
+  @Prop() adminResponse?: string;
+  @Prop() respondedBy?: string;
+  @Prop() respondedAt?: Date;
   @Prop({ default: 'inbound' }) direction: string; // 'inbound' | 'outbound'
   @Prop({ default: 'received' }) status: string; // 'received' | 'sent' | 'draft'
   @Prop({ type: Types.ObjectId, ref: 'Matter' }) matterId?: Types.ObjectId;
