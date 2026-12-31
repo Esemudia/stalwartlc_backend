@@ -13,6 +13,13 @@ import { RolesModule } from './roles/roles.module';
 import { ClientsModule } from './clients/clients.module';
 import { EntitiesModule } from './entities/entities.module';
 import { ExternalOrganisationsModule } from './external-organisations/external-organisations.module';
+import { ObligationsModule } from './obligations/obligations.module';
+import { GovernanceModule } from './governance/governance.module';
+import { LicencesModule } from './licences/licences.module';
+import { ContractsModule } from './contracts/contracts.module';
+import { WorkstreamsModule } from './workstreams/workstreams.module';
+import { RiskModule } from './risk/risk.module';
+import { IntelligenceModule } from './intelligence/intelligence.module';
 import { MattersModule } from './matters/matters.module';
 import { DocumentsModule } from './documents/documents.module';
 import { DocumentVersionsModule } from './document-versions/document-versions.module';
@@ -37,6 +44,13 @@ import { CommunicationsModule } from './communications/communications.module';
     ClientsModule,
     EntitiesModule,
     ExternalOrganisationsModule,
+    ObligationsModule,
+    GovernanceModule,
+    LicencesModule,
+    ContractsModule,
+    WorkstreamsModule,
+    RiskModule,
+    IntelligenceModule,
     MattersModule,
     DocumentsModule,
     DocumentVersionsModule,

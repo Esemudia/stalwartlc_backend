@@ -22,6 +22,13 @@ const roles_module_1 = require("./roles/roles.module");
 const clients_module_1 = require("./clients/clients.module");
 const entities_module_1 = require("./entities/entities.module");
 const external_organisations_module_1 = require("./external-organisations/external-organisations.module");
+const obligations_module_1 = require("./obligations/obligations.module");
+const governance_module_1 = require("./governance/governance.module");
+const licences_module_1 = require("./licences/licences.module");
+const contracts_module_1 = require("./contracts/contracts.module");
+const workstreams_module_1 = require("./workstreams/workstreams.module");
+const risk_module_1 = require("./risk/risk.module");
+const intelligence_module_1 = require("./intelligence/intelligence.module");
 const matters_module_1 = require("./matters/matters.module");
 const documents_module_1 = require("./documents/documents.module");
 const document_versions_module_1 = require("./document-versions/document-versions.module");
@@ -47,6 +54,13 @@ exports.AppModule = AppModule = __decorate([
             clients_module_1.ClientsModule,
             entities_module_1.EntitiesModule,
             external_organisations_module_1.ExternalOrganisationsModule,
+            obligations_module_1.ObligationsModule,
+            governance_module_1.GovernanceModule,
+            licences_module_1.LicencesModule,
+            contracts_module_1.ContractsModule,
+            workstreams_module_1.WorkstreamsModule,
+            risk_module_1.RiskModule,
+            intelligence_module_1.IntelligenceModule,
             matters_module_1.MattersModule,
             documents_module_1.DocumentsModule,
             document_versions_module_1.DocumentVersionsModule,

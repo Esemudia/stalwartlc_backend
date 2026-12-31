@@ -60,24 +60,6 @@ export declare const ApprovalSchema: import("mongoose").Schema<Approval, import(
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    documentId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Approval, Document<unknown, {}, Approval, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    reviewedAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Approval, Document<unknown, {}, Approval, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
     engagementId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Approval, Document<unknown, {}, Approval, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
@@ -97,6 +79,33 @@ export declare const ApprovalSchema: import("mongoose").Schema<Approval, import(
         id: string;
     }>> | undefined;
     sourceId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Approval, Document<unknown, {}, Approval, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    reviewedBy?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Approval, Document<unknown, {}, Approval, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    documentId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Approval, Document<unknown, {}, Approval, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    reviewedAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Approval, Document<unknown, {}, Approval, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
         _id: Types.ObjectId;
@@ -142,15 +151,6 @@ export declare const ApprovalSchema: import("mongoose").Schema<Approval, import(
         id: string;
     }>> | undefined;
     requestedAt?: import("mongoose").SchemaDefinitionProperty<Date, Approval, Document<unknown, {}, Approval, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    reviewedBy?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Approval, Document<unknown, {}, Approval, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Approval & Required<{
         _id: Types.ObjectId;

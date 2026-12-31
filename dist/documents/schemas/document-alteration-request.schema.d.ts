@@ -57,6 +57,15 @@ export declare const DocumentAlterationRequestSchema: import("mongoose").Schema<
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
+    reason?: import("mongoose").SchemaDefinitionProperty<string, DocumentAlterationRequest, MongooseDoc<unknown, {}, DocumentAlterationRequest, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<DocumentAlterationRequest & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
     documentNumber?: import("mongoose").SchemaDefinitionProperty<string | undefined, DocumentAlterationRequest, MongooseDoc<unknown, {}, DocumentAlterationRequest, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<DocumentAlterationRequest & Required<{
@@ -103,15 +112,6 @@ export declare const DocumentAlterationRequestSchema: import("mongoose").Schema<
         id: string;
     }>> | undefined;
     previousValues?: import("mongoose").SchemaDefinitionProperty<Record<string, any> | undefined, DocumentAlterationRequest, MongooseDoc<unknown, {}, DocumentAlterationRequest, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<DocumentAlterationRequest & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    reason?: import("mongoose").SchemaDefinitionProperty<string, DocumentAlterationRequest, MongooseDoc<unknown, {}, DocumentAlterationRequest, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<DocumentAlterationRequest & Required<{
         _id: Types.ObjectId;
