@@ -308,6 +308,23 @@ let ClientsController = ClientsController_1 = class ClientsController {
             .exec();
         return this.sanitizeClient(updated);
     }
+    async remove(id, req) {
+        if (!(0, request_context_1.isSuperAdminRole)(req?.user?.role)) {
+            throw new common_1.ForbiddenException('Only Super Administrators can permanently delete clients.');
+        }
+        if (!mongoose_2.Types.ObjectId.isValid(id)) {
+            throw new common_1.BadRequestException('Invalid client identifier.');
+        }
+        const deleted = await this.clientModel.findByIdAndDelete(id).exec();
+        if (!deleted) {
+            throw new common_1.NotFoundException('Client account not found.');
+        }
+        return {
+            success: true,
+            message: 'Client permanently deleted.',
+            id: String(deleted._id),
+        };
+    }
 };
 exports.ClientsController = ClientsController;
 __decorate([
@@ -384,6 +401,14 @@ __decorate([
     __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", Promise)
 ], ClientsController.prototype, "archive", null);
+__decorate([
+    (0, common_1.Delete)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], ClientsController.prototype, "remove", null);
 exports.ClientsController = ClientsController = ClientsController_1 = __decorate([
     (0, common_1.Controller)('api/v1/clients'),
     __param(0, (0, mongoose_1.InjectModel)(client_schema_1.Client.name)),

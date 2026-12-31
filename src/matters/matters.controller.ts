@@ -70,6 +70,11 @@ export class MattersController {
             throw new ForbiddenException('Only Administrators have permission to register new matters.');
         }
         const payload = { ...createMatterDto };
+        if (payload.entityId && Types.ObjectId.isValid(payload.entityId)) {
+            payload.entityId = new Types.ObjectId(payload.entityId);
+        } else {
+            delete payload.entityId;
+        }
         if (payload.courtName && !payload.court?.name) {
             payload.court = { ...(payload.court || {}), name: payload.courtName };
         } else if (payload.court?.name && !payload.courtName) {

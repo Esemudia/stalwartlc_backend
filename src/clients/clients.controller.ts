@@ -4,6 +4,7 @@ import {
     Post,
     Body,
     Patch,
+    Delete,
     Param,
     Headers,
     UnauthorizedException,
@@ -21,7 +22,7 @@ import { Client } from './schemas/client.schema';
 import { EmailService } from '../communications/email.service';
 import { AuthService } from '../auth/auth.service';
 import { Public } from '../auth/public.decorator';
-import { isAdminRole as checkAdminRole, isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
+import { isAdminRole as checkAdminRole, isSuperAdminRole, isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
 
 @Controller('api/v1/clients')
 export class ClientsController {
@@ -376,5 +377,24 @@ export class ClientsController {
             .findByIdAndUpdate(id, { status: 'archived' }, { new: true })
             .exec();
         return this.sanitizeClient(updated);
+    }
+
+    @Delete(':id')
+    async remove(@Param('id') id: string, @Req() req: any) {
+        if (!isSuperAdminRole(req?.user?.role)) {
+            throw new ForbiddenException('Only Super Administrators can permanently delete clients.');
+        }
+        if (!Types.ObjectId.isValid(id)) {
+            throw new BadRequestException('Invalid client identifier.');
+        }
+        const deleted = await this.clientModel.findByIdAndDelete(id).exec();
+        if (!deleted) {
+            throw new NotFoundException('Client account not found.');
+        }
+        return {
+            success: true,
+            message: 'Client permanently deleted.',
+            id: String(deleted._id),
+        };
     }
 }

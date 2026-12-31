@@ -53,4 +53,9 @@ export declare class ClientsController {
     findOne(id: string, req: any): Promise<any>;
     update(id: string, updateClientDto: any, req: any): Promise<any>;
     archive(id: string, req: any): Promise<any>;
+    remove(id: string, req: any): Promise<{
+        success: boolean;
+        message: string;
+        id: string;
+    }>;
 }
