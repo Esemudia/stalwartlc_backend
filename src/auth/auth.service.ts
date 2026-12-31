@@ -33,7 +33,10 @@ export class AuthService {
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.usersService.findByEmail(email);
-    if (!user) return null;
+    if (!user) {
+      this.logger.warn(`Login failed: no user found for ${email}`);
+      return null;
+    }
     if ((user.status || 'active').toLowerCase() !== 'active') {
       throw new UnauthorizedException('Account is suspended or inactive.');
     }
@@ -48,6 +51,7 @@ export class AuthService {
       delete result.passwordHash;
       return result;
     }
+    this.logger.warn(`Login failed: password mismatch for ${email}`);
     return null;
   }
 

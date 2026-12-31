@@ -45,7 +45,7 @@ exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            mongoose_1.MongooseModule.forRoot(process.env.MONGODB_UR || ''),
+            mongoose_1.MongooseModule.forRoot(process.env.MONGODB_UR || 'mongodb+srv://eseokpako_db_user:CfL95q5exRRwRf3s@cluster0.sdkep3x.mongodb.net/?appName=Cluster0'),
             schedule_1.ScheduleModule.forRoot(),
             auth_module_1.AuthModule,
             invoices_module_1.InvoicesModule,
