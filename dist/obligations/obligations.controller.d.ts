@@ -37,7 +37,7 @@ export declare class ObligationsController {
     } & {
         id: string;
     }>;
-    findAll(req: any, entityId?: string, status?: string): Promise<(import("mongoose").Document<unknown, {}, Obligation, {}, import("mongoose").DefaultSchemaOptions> & Obligation & Required<{
+    findAll(req: any, entityId?: string, clientId?: string, status?: string): Promise<(import("mongoose").Document<unknown, {}, Obligation, {}, import("mongoose").DefaultSchemaOptions> & Obligation & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;

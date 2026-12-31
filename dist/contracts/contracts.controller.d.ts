@@ -7,7 +7,7 @@ export declare class ContractsController {
     private entityModel;
     private readonly obligationsService;
     constructor(contractModel: Model<Contract>, entityModel: Model<Entity>, obligationsService: ObligationsService);
-    findAll(req: any, entityId?: string): Promise<(import("mongoose").Document<unknown, {}, Contract, {}, import("mongoose").DefaultSchemaOptions> & Contract & Required<{
+    findAll(req: any, entityId?: string, clientId?: string): Promise<(import("mongoose").Document<unknown, {}, Contract, {}, import("mongoose").DefaultSchemaOptions> & Contract & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;

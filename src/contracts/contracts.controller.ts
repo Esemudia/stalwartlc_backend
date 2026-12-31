@@ -26,7 +26,11 @@ export class ContractsController {
   ) {}
 
   @Get()
-  async findAll(@Req() req: any, @Query('entityId') entityId?: string) {
+  async findAll(
+    @Req() req: any,
+    @Query('entityId') entityId?: string,
+    @Query('clientId') clientId?: string,
+  ) {
     const authUser = req?.user;
     const role = normalizeRole(authUser?.role);
     if (isExternalRole(role)) return [];
@@ -34,6 +38,8 @@ export class ContractsController {
     const filter: any = {};
     if (isClientRole(role) && authUser?.clientId) {
       filter.clientId = new Types.ObjectId(authUser.clientId);
+    } else if (clientId && Types.ObjectId.isValid(clientId)) {
+      filter.clientId = new Types.ObjectId(clientId);
     }
     if (entityId && Types.ObjectId.isValid(entityId)) {
       filter.entityId = new Types.ObjectId(entityId);

@@ -7,7 +7,7 @@ export declare class LicencesController {
     private entityModel;
     private readonly obligationsService;
     constructor(licenceModel: Model<LicencePermit>, entityModel: Model<Entity>, obligationsService: ObligationsService);
-    findAll(req: any, entityId?: string): Promise<(import("mongoose").Document<unknown, {}, LicencePermit, {}, import("mongoose").DefaultSchemaOptions> & LicencePermit & Required<{
+    findAll(req: any, entityId?: string, clientId?: string): Promise<(import("mongoose").Document<unknown, {}, LicencePermit, {}, import("mongoose").DefaultSchemaOptions> & LicencePermit & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;

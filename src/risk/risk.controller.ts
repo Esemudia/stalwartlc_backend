@@ -39,7 +39,11 @@ export class RiskController {
   }
 
   @Get()
-  async findAll(@Req() req: any, @Query('entityId') entityId?: string) {
+  async findAll(
+    @Req() req: any,
+    @Query('entityId') entityId?: string,
+    @Query('clientId') clientId?: string,
+  ) {
     const authUser = req?.user;
     const role = normalizeRole(authUser?.role);
     if (isExternalRole(role)) return [];
@@ -47,6 +51,8 @@ export class RiskController {
     const filter: any = {};
     if (isClientRole(role) && authUser?.clientId) {
       filter.clientId = new Types.ObjectId(authUser.clientId);
+    } else if (clientId && Types.ObjectId.isValid(clientId)) {
+      filter.clientId = new Types.ObjectId(clientId);
     }
     if (entityId && Types.ObjectId.isValid(entityId)) {
       filter.entityId = new Types.ObjectId(entityId);
@@ -86,7 +92,11 @@ export class RiskController {
   }
 
   @Get('executive-summary')
-  async executiveSummary(@Req() req: any, @Query('entityId') entityId?: string) {
+  async executiveSummary(
+    @Req() req: any,
+    @Query('entityId') entityId?: string,
+    @Query('clientId') clientId?: string,
+  ) {
     const authUser = req?.user;
     const role = normalizeRole(authUser?.role);
     if (isExternalRole(role)) {
@@ -101,8 +111,14 @@ export class RiskController {
     }
 
     const scope: any = {};
-    if (isClientRole(role) && authUser?.clientId) {
-      scope.clientId = new Types.ObjectId(authUser.clientId);
+    const targetClientId =
+      isClientRole(role) && authUser?.clientId
+        ? authUser.clientId
+        : clientId && Types.ObjectId.isValid(clientId)
+          ? clientId
+          : undefined;
+    if (targetClientId) {
+      scope.clientId = new Types.ObjectId(targetClientId);
     }
     if (entityId && Types.ObjectId.isValid(entityId)) {
       scope.entityId = new Types.ObjectId(entityId);
@@ -110,9 +126,9 @@ export class RiskController {
 
     const [entitiesCount, activeMattersCount, obligations, licences, contracts, risks] =
       await Promise.all([
-        this.entityModel.countDocuments(isClientRole(role) && authUser?.clientId ? { clientId: new Types.ObjectId(authUser.clientId) } : {}).exec(),
+        this.entityModel.countDocuments(targetClientId ? { clientId: new Types.ObjectId(targetClientId) } : {}).exec(),
         this.matterModel.countDocuments({
-          ...(isClientRole(role) && authUser?.clientId ? { clientId: new Types.ObjectId(authUser.clientId) } : {}),
+          ...(targetClientId ? { clientId: new Types.ObjectId(targetClientId) } : {}),
           status: { $not: /^archived$/i },
         }).exec(),
         this.obligationModel.find(scope).select('status dataConfidence').exec(),

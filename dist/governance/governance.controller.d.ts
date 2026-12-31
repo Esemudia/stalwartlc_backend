@@ -14,7 +14,7 @@ export declare class GovernanceController {
     private readonly obligationsService;
     constructor(registerModel: Model<StatutoryRegister>, eventModel: Model<CorporateEvent>, meetingModel: Model<BoardMeeting>, taskModel: Model<Task>, entityModel: Model<Entity>, obligationsService: ObligationsService);
     private resolveClientId;
-    listRegisters(req: any, entityId?: string): Promise<(import("mongoose").Document<unknown, {}, StatutoryRegister, {}, import("mongoose").DefaultSchemaOptions> & StatutoryRegister & Required<{
+    listRegisters(req: any, entityId?: string, clientId?: string): Promise<(import("mongoose").Document<unknown, {}, StatutoryRegister, {}, import("mongoose").DefaultSchemaOptions> & StatutoryRegister & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;
@@ -32,7 +32,7 @@ export declare class GovernanceController {
     } & {
         id: string;
     }>;
-    listEvents(req: any, entityId?: string): Promise<(import("mongoose").Document<unknown, {}, CorporateEvent, {}, import("mongoose").DefaultSchemaOptions> & CorporateEvent & Required<{
+    listEvents(req: any, entityId?: string, clientId?: string): Promise<(import("mongoose").Document<unknown, {}, CorporateEvent, {}, import("mongoose").DefaultSchemaOptions> & CorporateEvent & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;
@@ -53,7 +53,7 @@ export declare class GovernanceController {
     } & {
         id: string;
     }>;
-    listMeetings(req: any, entityId?: string): Promise<(import("mongoose").Document<unknown, {}, BoardMeeting, {}, import("mongoose").DefaultSchemaOptions> & BoardMeeting & Required<{
+    listMeetings(req: any, entityId?: string, clientId?: string): Promise<(import("mongoose").Document<unknown, {}, BoardMeeting, {}, import("mongoose").DefaultSchemaOptions> & BoardMeeting & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;

@@ -48,7 +48,7 @@ let RiskController = class RiskController {
             return 'medium';
         return 'low';
     }
-    async findAll(req, entityId) {
+    async findAll(req, entityId, clientId) {
         const authUser = req?.user;
         const role = (0, request_context_1.normalizeRole)(authUser?.role);
         if ((0, request_context_1.isExternalRole)(role))
@@ -56,6 +56,9 @@ let RiskController = class RiskController {
         const filter = {};
         if ((0, request_context_1.isClientRole)(role) && authUser?.clientId) {
             filter.clientId = new mongoose_2.Types.ObjectId(authUser.clientId);
+        }
+        else if (clientId && mongoose_2.Types.ObjectId.isValid(clientId)) {
+            filter.clientId = new mongoose_2.Types.ObjectId(clientId);
         }
         if (entityId && mongoose_2.Types.ObjectId.isValid(entityId)) {
             filter.entityId = new mongoose_2.Types.ObjectId(entityId);
@@ -89,7 +92,7 @@ let RiskController = class RiskController {
         }
         return this.riskModel.findByIdAndUpdate(id, dto, { new: true }).exec();
     }
-    async executiveSummary(req, entityId) {
+    async executiveSummary(req, entityId, clientId) {
         const authUser = req?.user;
         const role = (0, request_context_1.normalizeRole)(authUser?.role);
         if ((0, request_context_1.isExternalRole)(role)) {
@@ -103,16 +106,21 @@ let RiskController = class RiskController {
             };
         }
         const scope = {};
-        if ((0, request_context_1.isClientRole)(role) && authUser?.clientId) {
-            scope.clientId = new mongoose_2.Types.ObjectId(authUser.clientId);
+        const targetClientId = (0, request_context_1.isClientRole)(role) && authUser?.clientId
+            ? authUser.clientId
+            : clientId && mongoose_2.Types.ObjectId.isValid(clientId)
+                ? clientId
+                : undefined;
+        if (targetClientId) {
+            scope.clientId = new mongoose_2.Types.ObjectId(targetClientId);
         }
         if (entityId && mongoose_2.Types.ObjectId.isValid(entityId)) {
             scope.entityId = new mongoose_2.Types.ObjectId(entityId);
         }
         const [entitiesCount, activeMattersCount, obligations, licences, contracts, risks] = await Promise.all([
-            this.entityModel.countDocuments((0, request_context_1.isClientRole)(role) && authUser?.clientId ? { clientId: new mongoose_2.Types.ObjectId(authUser.clientId) } : {}).exec(),
+            this.entityModel.countDocuments(targetClientId ? { clientId: new mongoose_2.Types.ObjectId(targetClientId) } : {}).exec(),
             this.matterModel.countDocuments({
-                ...((0, request_context_1.isClientRole)(role) && authUser?.clientId ? { clientId: new mongoose_2.Types.ObjectId(authUser.clientId) } : {}),
+                ...(targetClientId ? { clientId: new mongoose_2.Types.ObjectId(targetClientId) } : {}),
                 status: { $not: /^archived$/i },
             }).exec(),
             this.obligationModel.find(scope).select('status dataConfidence').exec(),
@@ -182,8 +190,9 @@ __decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Query)('entityId')),
+    __param(2, (0, common_1.Query)('clientId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], RiskController.prototype, "findAll", null);
 __decorate([
@@ -207,8 +216,9 @@ __decorate([
     (0, common_1.Get)('executive-summary'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Query)('entityId')),
+    __param(2, (0, common_1.Query)('clientId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], RiskController.prototype, "executiveSummary", null);
 __decorate([

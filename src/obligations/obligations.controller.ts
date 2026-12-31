@@ -56,6 +56,7 @@ export class ObligationsController {
   async findAll(
     @Req() req: any,
     @Query('entityId') entityId?: string,
+    @Query('clientId') clientId?: string,
     @Query('status') status?: string,
   ) {
     const authUser = req?.user;
@@ -67,6 +68,8 @@ export class ObligationsController {
     const filter: any = {};
     if (isClientRole(role) && authUser?.clientId) {
       filter.clientId = new Types.ObjectId(authUser.clientId);
+    } else if (clientId && Types.ObjectId.isValid(clientId)) {
+      filter.clientId = new Types.ObjectId(clientId);
     }
     if (entityId && Types.ObjectId.isValid(entityId)) {
       filter.entityId = new Types.ObjectId(entityId);

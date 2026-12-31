@@ -28,7 +28,7 @@ export class EntitiesController {
   constructor(
     @InjectModel(Entity.name) private readonly entityModel: Model<Entity>,
     private readonly entitiesService: EntitiesService,
-  ) {}
+  ) { }
 
   @Post('migrate-defaults')
   async migrateDefaults(@Req() req: any) {

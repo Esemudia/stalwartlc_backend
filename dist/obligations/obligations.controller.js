@@ -50,7 +50,7 @@ let ObligationsController = class ObligationsController {
         }
         return this.ruleModel.create(dto);
     }
-    async findAll(req, entityId, status) {
+    async findAll(req, entityId, clientId, status) {
         const authUser = req?.user;
         const role = (0, request_context_1.normalizeRole)(authUser?.role);
         if ((0, request_context_1.isExternalRole)(role)) {
@@ -59,6 +59,9 @@ let ObligationsController = class ObligationsController {
         const filter = {};
         if ((0, request_context_1.isClientRole)(role) && authUser?.clientId) {
             filter.clientId = new mongoose_2.Types.ObjectId(authUser.clientId);
+        }
+        else if (clientId && mongoose_2.Types.ObjectId.isValid(clientId)) {
+            filter.clientId = new mongoose_2.Types.ObjectId(clientId);
         }
         if (entityId && mongoose_2.Types.ObjectId.isValid(entityId)) {
             filter.entityId = new mongoose_2.Types.ObjectId(entityId);
@@ -128,9 +131,10 @@ __decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Query)('entityId')),
-    __param(2, (0, common_1.Query)('status')),
+    __param(2, (0, common_1.Query)('clientId')),
+    __param(3, (0, common_1.Query)('status')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ObligationsController.prototype, "findAll", null);
 __decorate([

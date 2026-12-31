@@ -44,7 +44,7 @@ let GovernanceController = class GovernanceController {
         const ent = await this.entityModel.findById(entityId).select('clientId').exec();
         return ent?.clientId;
     }
-    async listRegisters(req, entityId) {
+    async listRegisters(req, entityId, clientId) {
         const authUser = req?.user;
         const role = (0, request_context_1.normalizeRole)(authUser?.role);
         if ((0, request_context_1.isExternalRole)(role))
@@ -52,6 +52,9 @@ let GovernanceController = class GovernanceController {
         const filter = {};
         if ((0, request_context_1.isClientRole)(role) && authUser?.clientId) {
             filter.clientId = new mongoose_2.Types.ObjectId(authUser.clientId);
+        }
+        else if (clientId && mongoose_2.Types.ObjectId.isValid(clientId)) {
+            filter.clientId = new mongoose_2.Types.ObjectId(clientId);
         }
         if (entityId && mongoose_2.Types.ObjectId.isValid(entityId)) {
             filter.entityId = new mongoose_2.Types.ObjectId(entityId);
@@ -79,7 +82,7 @@ let GovernanceController = class GovernanceController {
         reg.entries.push({ ...body.entry, status: body.entry?.status || 'active' });
         return reg.save();
     }
-    async listEvents(req, entityId) {
+    async listEvents(req, entityId, clientId) {
         const authUser = req?.user;
         const role = (0, request_context_1.normalizeRole)(authUser?.role);
         if ((0, request_context_1.isExternalRole)(role))
@@ -87,6 +90,9 @@ let GovernanceController = class GovernanceController {
         const filter = {};
         if ((0, request_context_1.isClientRole)(role) && authUser?.clientId) {
             filter.clientId = new mongoose_2.Types.ObjectId(authUser.clientId);
+        }
+        else if (clientId && mongoose_2.Types.ObjectId.isValid(clientId)) {
+            filter.clientId = new mongoose_2.Types.ObjectId(clientId);
         }
         if (entityId && mongoose_2.Types.ObjectId.isValid(entityId)) {
             filter.entityId = new mongoose_2.Types.ObjectId(entityId);
@@ -144,7 +150,7 @@ let GovernanceController = class GovernanceController {
         ev.generatedTaskIds.push(task._id);
         return ev.save();
     }
-    async listMeetings(req, entityId) {
+    async listMeetings(req, entityId, clientId) {
         const authUser = req?.user;
         const role = (0, request_context_1.normalizeRole)(authUser?.role);
         if ((0, request_context_1.isExternalRole)(role))
@@ -152,6 +158,9 @@ let GovernanceController = class GovernanceController {
         const filter = {};
         if ((0, request_context_1.isClientRole)(role) && authUser?.clientId) {
             filter.clientId = new mongoose_2.Types.ObjectId(authUser.clientId);
+        }
+        else if (clientId && mongoose_2.Types.ObjectId.isValid(clientId)) {
+            filter.clientId = new mongoose_2.Types.ObjectId(clientId);
         }
         if (entityId && mongoose_2.Types.ObjectId.isValid(entityId)) {
             filter.entityId = new mongoose_2.Types.ObjectId(entityId);
@@ -231,8 +240,9 @@ __decorate([
     (0, common_1.Get)('registers'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Query)('entityId')),
+    __param(2, (0, common_1.Query)('clientId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], GovernanceController.prototype, "listRegisters", null);
 __decorate([
@@ -247,8 +257,9 @@ __decorate([
     (0, common_1.Get)('events'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Query)('entityId')),
+    __param(2, (0, common_1.Query)('clientId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], GovernanceController.prototype, "listEvents", null);
 __decorate([
@@ -271,8 +282,9 @@ __decorate([
     (0, common_1.Get)('meetings'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Query)('entityId')),
+    __param(2, (0, common_1.Query)('clientId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], GovernanceController.prototype, "listMeetings", null);
 __decorate([

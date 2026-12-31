@@ -14,7 +14,7 @@ export declare class RiskController {
     private matterModel;
     constructor(riskModel: Model<RiskItem>, entityModel: Model<Entity>, obligationModel: Model<Obligation>, licenceModel: Model<LicencePermit>, contractModel: Model<Contract>, matterModel: Model<Matter>);
     private computeRating;
-    findAll(req: any, entityId?: string): Promise<(import("mongoose").Document<unknown, {}, RiskItem, {}, import("mongoose").DefaultSchemaOptions> & RiskItem & Required<{
+    findAll(req: any, entityId?: string, clientId?: string): Promise<(import("mongoose").Document<unknown, {}, RiskItem, {}, import("mongoose").DefaultSchemaOptions> & RiskItem & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;
@@ -35,7 +35,7 @@ export declare class RiskController {
     } & {
         id: string;
     }) | null>;
-    executiveSummary(req: any, entityId?: string): Promise<{
+    executiveSummary(req: any, entityId?: string, clientId?: string): Promise<{
         entitiesCount: number;
         activeMattersCount: number;
         obligations: {
