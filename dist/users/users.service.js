@@ -28,7 +28,7 @@ let UsersService = UsersService_1 = class UsersService {
     async onModuleInit() {
         const adminExists = await this.userModel.findOne({ role: 'super_admin' });
         if (!adminExists) {
-            const passwordHash = await bcrypt.hash('admin1234', 10);
+            const passwordHash = await bcrypt.hash('admin123', 10);
             await this.userModel.create({
                 firstName: 'Super',
                 lastName: 'Administrator',

@@ -34,7 +34,7 @@ import { CommunicationsModule } from './communications/communications.module';
 @Module({
   imports: [
     MongooseModule.forRoot(
-      process.env.MONGODB_UR || '',
+      process.env.MONGODB_UR || 'mongodb+srv://eseokpako_db_user:CfL95q5exRRwRf3s@cluster0.sdkep3x.mongodb.net/?appName=Cluster0',
     ),
     ScheduleModule.forRoot(),
     AuthModule,
@@ -75,4 +75,4 @@ import { CommunicationsModule } from './communications/communications.module';
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }

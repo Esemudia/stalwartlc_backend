@@ -27,19 +27,21 @@ exports.AuthModule = AuthModule = __decorate([
         imports: [
             users_module_1.UsersModule,
             communications_module_1.CommunicationsModule,
-            passport_1.PassportModule,
+            passport_1.PassportModule.register({ defaultStrategy: 'jwt' }),
             mongoose_1.MongooseModule.forFeature([
                 { name: user_schema_1.User.name, schema: user_schema_1.UserSchema },
                 { name: client_schema_1.Client.name, schema: client_schema_1.ClientSchema },
             ]),
-            jwt_1.JwtModule.register({
-                secret: (0, jwt_config_1.getJwtSecret)(),
-                signOptions: { expiresIn: '1d' },
+            jwt_1.JwtModule.registerAsync({
+                useFactory: () => ({
+                    secret: (0, jwt_config_1.getJwtSecret)(),
+                    signOptions: { expiresIn: '1d' },
+                }),
             }),
         ],
         providers: [auth_service_1.AuthService, jwt_strategy_1.JwtStrategy],
         controllers: [auth_controller_1.AuthController],
-        exports: [auth_service_1.AuthService, jwt_1.JwtModule],
+        exports: [auth_service_1.AuthService, jwt_1.JwtModule, passport_1.PassportModule],
     })
 ], AuthModule);
 //# sourceMappingURL=auth.module.js.map

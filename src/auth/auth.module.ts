@@ -15,18 +15,20 @@ import { getJwtSecret } from './jwt.config';
   imports: [
     UsersModule,
     CommunicationsModule,
-    PassportModule,
+    PassportModule.register({ defaultStrategy: 'jwt' }),
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: Client.name, schema: ClientSchema },
     ]),
-    JwtModule.register({
-      secret: getJwtSecret(),
-      signOptions: { expiresIn: '1d' },
+    JwtModule.registerAsync({
+      useFactory: () => ({
+        secret: getJwtSecret(),
+        signOptions: { expiresIn: '1d' },
+      }),
     }),
   ],
   providers: [AuthService, JwtStrategy],
   controllers: [AuthController],
-  exports: [AuthService, JwtModule],
+  exports: [AuthService, JwtModule, PassportModule],
 })
 export class AuthModule {}
