@@ -19,6 +19,10 @@ let ExternalInvitation = class ExternalInvitation extends mongoose_2.Document {
     lastName;
     role;
     assignedMatterIds;
+    assignedWorkstreamIds;
+    approvalStatus;
+    nominatedBy;
+    permissions;
     tokenHash;
     expiresAt;
     accessExpiresAt;
@@ -51,6 +55,29 @@ __decorate([
     (0, mongoose_1.Prop)({ type: [{ type: mongoose_2.Types.ObjectId, ref: 'Matter' }], default: [] }),
     __metadata("design:type", Array)
 ], ExternalInvitation.prototype, "assignedMatterIds", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [mongoose_2.Types.ObjectId], default: [] }),
+    __metadata("design:type", Array)
+], ExternalInvitation.prototype, "assignedWorkstreamIds", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'approved', enum: ['approved', 'pending_approval', 'rejected'] }),
+    __metadata("design:type", String)
+], ExternalInvitation.prototype, "approvalStatus", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'User' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], ExternalInvitation.prototype, "nominatedBy", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        type: {
+            canUpload: { type: Boolean, default: true },
+            canDownload: { type: Boolean, default: true },
+            canComment: { type: Boolean, default: true },
+        },
+        default: { canUpload: true, canDownload: true, canComment: true },
+    }),
+    __metadata("design:type", Object)
+], ExternalInvitation.prototype, "permissions", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ required: true }),
     __metadata("design:type", String)

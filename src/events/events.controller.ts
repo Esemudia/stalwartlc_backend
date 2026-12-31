@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Req } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Event } from './schemas/event.schema';
+import { isExternalRole, normalizeRole } from '../auth/request-context';
 
 @Controller('api/v1/events')
 export class EventsController {
@@ -14,7 +15,15 @@ export class EventsController {
     }
 
     @Get()
-    async findAll() {
+    async findAll(@Req() req: any) {
+        const authUser = req?.user;
+        if (isExternalRole(normalizeRole(authUser?.role))) {
+            const matterIds = (authUser?.assignedMatterIds || [])
+                .filter((id: string) => Types.ObjectId.isValid(id))
+                .map((id: string) => new Types.ObjectId(id));
+            if (matterIds.length === 0) return [];
+            return await this.model.find({ matterId: { $in: matterIds } }).exec();
+        }
         return await this.model.find().exec();
     }
 

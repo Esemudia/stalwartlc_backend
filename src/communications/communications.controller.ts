@@ -8,9 +8,11 @@ import {
     Delete,
     Query,
     Headers,
+    Req,
     BadRequestException,
     ForbiddenException,
 } from '@nestjs/common';
+import { isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Message } from './schemas/message.schema';
@@ -951,11 +953,23 @@ export class CommunicationsController {
     }
 
     @Get()
-    async findAll(@Query() query: any) {
+    async findAll(@Query() query: any, @Req() req?: any) {
         const filter: any = {};
         if (query.direction) filter.direction = query.direction;
         if (query.status) filter.status = query.status;
         if (query.matterId) filter.matterId = query.matterId;
+        if (query.workstreamId && Types.ObjectId.isValid(query.workstreamId)) {
+            filter.workstreamId = new Types.ObjectId(query.workstreamId);
+        }
+        if (query.channelScope) {
+            filter.channelScope = query.channelScope;
+        }
+        const callerRole = normalizeRole(req?.user?.role);
+        if (isClientRole(callerRole)) {
+            filter.channelScope = { $in: ['client_shared', null] };
+        } else if (isExternalRole(callerRole)) {
+            filter.channelScope = { $in: ['joint_legal_team', 'workstream', 'client_shared'] };
+        }
         if (query.category) {
             filter.category = query.category;
         } else {

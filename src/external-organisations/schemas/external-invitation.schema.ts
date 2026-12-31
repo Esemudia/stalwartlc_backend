@@ -21,6 +21,25 @@ export class ExternalInvitation extends Document {
   @Prop({ type: [{ type: Types.ObjectId, ref: 'Matter' }], default: [] })
   assignedMatterIds: Types.ObjectId[];
 
+  @Prop({ type: [Types.ObjectId], default: [] })
+  assignedWorkstreamIds?: Types.ObjectId[];
+
+  @Prop({ default: 'approved', enum: ['approved', 'pending_approval', 'rejected'] })
+  approvalStatus?: string;
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  nominatedBy?: Types.ObjectId;
+
+  @Prop({
+    type: {
+      canUpload: { type: Boolean, default: true },
+      canDownload: { type: Boolean, default: true },
+      canComment: { type: Boolean, default: true },
+    },
+    default: { canUpload: true, canDownload: true, canComment: true },
+  })
+  permissions?: { canUpload: boolean; canDownload: boolean; canComment: boolean };
+
   @Prop({ required: true })
   tokenHash: string;
 

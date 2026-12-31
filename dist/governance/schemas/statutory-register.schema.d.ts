@@ -14,6 +14,11 @@ export declare class StatutoryRegister extends Document {
         supportingDocIds?: string[];
         notes?: string;
     }>;
+    amendmentHistory: Array<{
+        amendedAt: Date;
+        amendedBy: string;
+        summary: string;
+    }>;
 }
 export declare const StatutoryRegisterSchema: import("mongoose").Schema<StatutoryRegister, import("mongoose").Model<StatutoryRegister, any, any, any, any, any, StatutoryRegister>, {}, {}, {}, {}, import("mongoose").DefaultSchemaOptions, StatutoryRegister, Document<unknown, {}, StatutoryRegister, {
     id: string;
@@ -71,6 +76,19 @@ export declare const StatutoryRegisterSchema: import("mongoose").Schema<Statutor
         id: string;
     }>> | undefined;
     registerType?: import("mongoose").SchemaDefinitionProperty<string, StatutoryRegister, Document<unknown, {}, StatutoryRegister, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<StatutoryRegister & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    amendmentHistory?: import("mongoose").SchemaDefinitionProperty<{
+        amendedAt: Date;
+        amendedBy: string;
+        summary: string;
+    }[], StatutoryRegister, Document<unknown, {}, StatutoryRegister, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<StatutoryRegister & Required<{
         _id: Types.ObjectId;

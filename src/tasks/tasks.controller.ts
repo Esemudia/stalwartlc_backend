@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Headers, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Headers, Req, ForbiddenException } from '@nestjs/common';
+import { isExternalRole, normalizeRole } from '../auth/request-context';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Task } from './schemas/task.schema';
@@ -179,7 +180,26 @@ export class TasksController {
     }
 
     @Get()
-    async findAll() {
+    async findAll(@Req() req: any) {
+        const authUser = req?.user;
+        if (isExternalRole(normalizeRole(authUser?.role))) {
+            const matterIds = (authUser?.assignedMatterIds || [])
+                .filter((id: string) => Types.ObjectId.isValid(id))
+                .map((id: string) => new Types.ObjectId(id));
+            if (authUser?.organisationId && Types.ObjectId.isValid(authUser.organisationId)) {
+                const orgMatters = await this.matterModel
+                    .find({ externalOrganisationIds: new Types.ObjectId(authUser.organisationId) })
+                    .select('_id')
+                    .exec();
+                for (const m of orgMatters) {
+                    if (!matterIds.some((id: Types.ObjectId) => id.equals(m._id as Types.ObjectId))) {
+                        matterIds.push(m._id as Types.ObjectId);
+                    }
+                }
+            }
+            if (matterIds.length === 0) return [];
+            return await this.model.find({ matterId: { $in: matterIds } }).sort({ createdAt: -1 }).exec();
+        }
         return await this.model.find().sort({ createdAt: -1 }).exec();
     }
 

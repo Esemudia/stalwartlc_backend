@@ -6,6 +6,30 @@ export class ExternalOrganisation extends Document {
   @Prop({ required: true })
   name: string;
 
+  @Prop({
+    default: 'law_firm',
+    enum: ['law_firm', 'individual_counsel', 'tax_financial_adviser', 'technical_consultant', 'investigator', 'other'],
+  })
+  organisationType?: string;
+
+  @Prop({ type: [String], default: [] })
+  services?: string[];
+
+  @Prop()
+  relationshipPartner?: string;
+
+  @Prop({ default: false })
+  conflictCleared?: boolean;
+
+  @Prop()
+  conflictClearedAt?: Date;
+
+  @Prop()
+  confidentialityTermsRef?: string;
+
+  @Prop({ default: false })
+  disclosureAuthorityConfirmed?: boolean;
+
   @Prop()
   registrationNumber?: string;
 

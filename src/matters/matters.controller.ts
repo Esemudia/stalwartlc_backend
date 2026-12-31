@@ -140,11 +140,18 @@ export class MattersController {
             const assignedIds = (authUser?.assignedMatterIds || [])
                 .filter((id: string) => Types.ObjectId.isValid(id))
                 .map((id: string) => new Types.ObjectId(id));
-            if (assignedIds.length === 0) return [];
+            const orClauses: any[] = [];
+            if (assignedIds.length > 0) {
+                orClauses.push({ _id: { $in: assignedIds } });
+            }
+            if (authUser?.organisationId && Types.ObjectId.isValid(authUser.organisationId)) {
+                orClauses.push({ externalOrganisationIds: new Types.ObjectId(authUser.organisationId) });
+            }
+            if (orClauses.length === 0) return [];
             return await this.matterModel.find({
-                _id: { $in: assignedIds },
+                $or: orClauses,
                 status: { $not: /^archived$/i },
-                publicationState: { $in: ['joint_legal_team', 'client_published'] },
+                publicationState: { $ne: 'internal_stalwart' },
             }).sort({ createdAt: -1 }).exec();
         }
         if (effectiveRole === 'lawyer') {

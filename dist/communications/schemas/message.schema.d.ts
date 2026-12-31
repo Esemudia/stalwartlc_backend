@@ -36,6 +36,8 @@ export declare class Message extends Document {
     messageId?: string;
     threadId?: string;
     channel?: string;
+    channelScope?: string;
+    workstreamId?: Types.ObjectId;
     category?: string;
     deliveryChannels?: string[];
     emailStatus?: string;
@@ -391,6 +393,24 @@ export declare const MessageSchema: import("mongoose").Schema<Message, import("m
         id: string;
     }>> | undefined;
     channel?: import("mongoose").SchemaDefinitionProperty<string | undefined, Message, Document<unknown, {}, Message, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Message & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    channelScope?: import("mongoose").SchemaDefinitionProperty<string | undefined, Message, Document<unknown, {}, Message, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Message & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    workstreamId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Message, Document<unknown, {}, Message, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Message & Required<{
         _id: Types.ObjectId;

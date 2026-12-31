@@ -8,6 +8,9 @@ export declare class Entity extends Document {
     fye?: string;
     shareCapital?: string;
     registeredOffice?: string;
+    parentEntityId?: Types.ObjectId;
+    constitutionDocUrl?: string;
+    auditorName?: string;
     taxIds?: {
         tin?: string;
         vat?: string;
@@ -123,6 +126,33 @@ export declare const EntitySchema: import("mongoose").Schema<Entity, import("mon
         id: string;
     }>> | undefined;
     registeredOffice?: import("mongoose").SchemaDefinitionProperty<string | undefined, Entity, Document<unknown, {}, Entity, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Entity & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    parentEntityId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Entity, Document<unknown, {}, Entity, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Entity & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    constitutionDocUrl?: import("mongoose").SchemaDefinitionProperty<string | undefined, Entity, Document<unknown, {}, Entity, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Entity & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    auditorName?: import("mongoose").SchemaDefinitionProperty<string | undefined, Entity, Document<unknown, {}, Entity, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Entity & Required<{
         _id: Types.ObjectId;

@@ -22,9 +22,21 @@ let Obligation = class Obligation extends mongoose_2.Document {
     ruleId;
     title;
     description;
+    clause;
+    trigger;
+    frequency;
+    effectivePeriod;
+    dependencies;
+    defaultConsequences;
+    riskRating;
+    lastVerification;
+    ruleVersion;
     legalDeadline;
     internalDeadline;
     originalDeadline;
+    workflowStage;
+    filingDetails;
+    escalationHistory;
     extensionHistory;
     ownerId;
     supervisorId;
@@ -76,6 +88,42 @@ __decorate([
     __metadata("design:type", String)
 ], Obligation.prototype, "description", void 0);
 __decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Obligation.prototype, "clause", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Obligation.prototype, "trigger", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Obligation.prototype, "frequency", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Obligation.prototype, "effectivePeriod", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [String], default: [] }),
+    __metadata("design:type", Array)
+], Obligation.prototype, "dependencies", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Obligation.prototype, "defaultConsequences", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'medium', enum: ['low', 'medium', 'high', 'critical'] }),
+    __metadata("design:type", String)
+], Obligation.prototype, "riskRating", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], Obligation.prototype, "lastVerification", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 1 }),
+    __metadata("design:type", Number)
+], Obligation.prototype, "ruleVersion", void 0);
+__decorate([
     (0, mongoose_1.Prop)({ required: true }),
     __metadata("design:type", Date)
 ], Obligation.prototype, "legalDeadline", void 0);
@@ -87,6 +135,53 @@ __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", Date)
 ], Obligation.prototype, "originalDeadline", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        default: 'identified',
+        enum: [
+            'identified',
+            'assigned',
+            'preparation',
+            'review',
+            'approval',
+            'submission',
+            'acknowledgement',
+            'verification',
+            'completed',
+            'returned_for_correction',
+            'deferred',
+        ],
+    }),
+    __metadata("design:type", String)
+], Obligation.prototype, "workflowStage", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        type: {
+            submissionDate: Date,
+            filingReference: String,
+            filingReceiptUrl: String,
+            acknowledgementDate: Date,
+            regulatorResponse: String,
+            approvalOrRejection: String,
+            feesPaid: String,
+        },
+    }),
+    __metadata("design:type", Object)
+], Obligation.prototype, "filingDetails", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        type: [
+            {
+                escalatedAt: Date,
+                escalatedTo: String,
+                reason: String,
+                daysOverdue: Number,
+            },
+        ],
+        default: [],
+    }),
+    __metadata("design:type", Array)
+], Obligation.prototype, "escalationHistory", void 0);
 __decorate([
     (0, mongoose_1.Prop)({
         type: [

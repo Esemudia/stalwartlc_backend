@@ -463,6 +463,10 @@ export class DocumentsController {
         const rawFilingDate = body?.filingdate || body?.filing_date || body?.filingDate;
         const parsedFilingDate = this.parseFilingDate(rawFilingDate);
 
+        const isExternalUploader = isExternalRole(normalizeRole(body?.userRole));
+        const defaultPubState =
+            body?.workstreamId || isExternalUploader ? 'internal_stalwart' : 'client_published';
+
         const createDto = {
             ...body,
             category: this.normalizeCategory(body.category),
@@ -472,6 +476,17 @@ export class DocumentsController {
                 headerId && Types.ObjectId.isValid(headerId)
                     ? new Types.ObjectId(headerId)
                     : undefined,
+            workstreamId:
+                body?.workstreamId && Types.ObjectId.isValid(body.workstreamId)
+                    ? new Types.ObjectId(body.workstreamId)
+                    : undefined,
+            authorOrgId:
+                body?.authorOrgId && Types.ObjectId.isValid(body.authorOrgId)
+                    ? new Types.ObjectId(body.authorOrgId)
+                    : undefined,
+            publicationState: isExternalUploader
+                ? 'joint_legal_team'
+                : body?.publicationState || defaultPubState,
             filingdate: parsedFilingDate,
         };
         const created = new this.documentModel(createDto);
@@ -944,6 +959,7 @@ export class DocumentsController {
                         { clientId: { $in: candidates } },
                         ...(matterKeys.length > 0 ? [{ matterId: { $in: matterKeys } }] : []),
                     ],
+                    publicationState: { $nin: ['internal_stalwart', 'joint_legal_team'] },
                 })
                 .sort({ createdAt: -1, filingdate: -1, _id: -1 })
                 .exec();
@@ -1037,6 +1053,70 @@ export class DocumentsController {
             }
         }
         return doc;
+    }
+
+    @Post(':id/review')
+    async reviewDocument(
+        @Param('id') id: string,
+        @Body() body: { reviewStatus: string; comment?: string },
+        @Req() req: any,
+    ) {
+        const role = normalizeRole(req?.user?.role);
+        if (isClientRole(role) || role === 'auditor') {
+            throw new ForbiddenException('Permission denied.');
+        }
+        const doc = await this.documentModel.findById(id).exec();
+        if (!doc) throw new NotFoundException('Document not found.');
+        doc.reviewStatus = body.reviewStatus;
+        if (body.comment) {
+            doc.comments = [
+                ...(doc.comments || []),
+                { author: req?.user?.email || 'Reviewer', comment: body.comment, createdAt: new Date() },
+            ];
+        }
+        return doc.save();
+    }
+
+    @Post(':id/comments')
+    async addComment(
+        @Param('id') id: string,
+        @Body() body: { comment: string },
+        @Req() req: any,
+    ) {
+        const doc = await this.documentModel.findById(id).exec();
+        if (!doc) throw new NotFoundException('Document not found.');
+        doc.comments = [
+            ...(doc.comments || []),
+            { author: req?.user?.email || 'User', comment: body.comment, createdAt: new Date() },
+        ];
+        return doc.save();
+    }
+
+    @Post(':id/publish')
+    async publishDocument(@Param('id') id: string, @Req() req: any) {
+        const role = normalizeRole(req?.user?.role);
+        if (!this.isAdminRole(role) && role !== 'lawyer') {
+            throw new ForbiddenException('Only Lead Counsel or Administrators can publish documents to clients.');
+        }
+        return this.documentModel
+            .findByIdAndUpdate(
+                id,
+                {
+                    publicationState: 'client_published',
+                    reviewStatus: 'approved_for_circulation',
+                    publishedAt: new Date(),
+                    publishedBy: req?.user?.email || 'Lead Counsel',
+                },
+                { new: true },
+            )
+            .exec();
+    }
+
+    @Post(':id/acknowledge')
+    async acknowledgeDocument(@Param('id') id: string) {
+        return this.documentModel
+            .findByIdAndUpdate(id, { clientAcknowledgedAt: new Date() }, { new: true })
+            .exec();
     }
 
     // Bulk move multiple uploaded documents to a target category (Administrators only)

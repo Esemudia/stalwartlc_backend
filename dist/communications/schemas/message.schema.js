@@ -49,6 +49,8 @@ let Message = class Message extends mongoose_2.Document {
     messageId;
     threadId;
     channel;
+    channelScope;
+    workstreamId;
     category;
     deliveryChannels;
     emailStatus;
@@ -206,6 +208,17 @@ __decorate([
     (0, mongoose_1.Prop)({ default: 'email' }),
     __metadata("design:type", String)
 ], Message.prototype, "channel", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        default: 'client_shared',
+        enum: ['internal_stalwart', 'joint_legal_team', 'workstream', 'client_shared'],
+    }),
+    __metadata("design:type", String)
+], Message.prototype, "channelScope", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Workstream' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Message.prototype, "workstreamId", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ default: 'general' }),
     __metadata("design:type", String)

@@ -14,6 +14,13 @@ const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
 let ExternalOrganisation = class ExternalOrganisation extends mongoose_2.Document {
     name;
+    organisationType;
+    services;
+    relationshipPartner;
+    conflictCleared;
+    conflictClearedAt;
+    confidentialityTermsRef;
+    disclosureAuthorityConfirmed;
     registrationNumber;
     jurisdiction;
     isCrossBorder;
@@ -29,6 +36,37 @@ __decorate([
     (0, mongoose_1.Prop)({ required: true }),
     __metadata("design:type", String)
 ], ExternalOrganisation.prototype, "name", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        default: 'law_firm',
+        enum: ['law_firm', 'individual_counsel', 'tax_financial_adviser', 'technical_consultant', 'investigator', 'other'],
+    }),
+    __metadata("design:type", String)
+], ExternalOrganisation.prototype, "organisationType", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [String], default: [] }),
+    __metadata("design:type", Array)
+], ExternalOrganisation.prototype, "services", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], ExternalOrganisation.prototype, "relationshipPartner", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], ExternalOrganisation.prototype, "conflictCleared", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], ExternalOrganisation.prototype, "conflictClearedAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], ExternalOrganisation.prototype, "confidentialityTermsRef", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], ExternalOrganisation.prototype, "disclosureAuthorityConfirmed", void 0);
 __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)

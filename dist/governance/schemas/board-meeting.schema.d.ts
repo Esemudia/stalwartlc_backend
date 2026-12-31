@@ -12,19 +12,38 @@ export declare class BoardMeeting extends Document {
         name: string;
         role?: string;
         present: boolean;
+        apology?: boolean;
+    }>;
+    agendaItems?: Array<{
+        title: string;
+        presenter?: string;
+        votesFor?: number;
+        votesAgainst?: number;
+        abstentions?: number;
+        outcome?: string;
     }>;
     packItems: string[];
     packDocUrl?: string;
     minutesSummary?: string;
+    minutesComments?: Array<{
+        author: string;
+        comment: string;
+        createdAt: Date;
+    }>;
     minutesStatus: string;
+    executedMinutesUrl?: string;
+    eSignatureStatus?: string;
     lockedAt?: Date;
     resolutions: Array<{
         _id?: Types.ObjectId;
         title: string;
+        reference?: string;
+        approvingBody?: string;
         status: string;
         assignedToId?: string;
         dueDate?: Date;
         generatedTaskId?: string;
+        generatedObligationId?: string;
     }>;
 }
 export declare const BoardMeetingSchema: import("mongoose").Schema<BoardMeeting, import("mongoose").Model<BoardMeeting, any, any, any, any, any, BoardMeeting>, {}, {}, {}, {}, import("mongoose").DefaultSchemaOptions, BoardMeeting, Document<unknown, {}, BoardMeeting, {
@@ -76,6 +95,7 @@ export declare const BoardMeetingSchema: import("mongoose").Schema<BoardMeeting,
         name: string;
         role?: string;
         present: boolean;
+        apology?: boolean;
     }[], BoardMeeting, Document<unknown, {}, BoardMeeting, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{
@@ -130,6 +150,22 @@ export declare const BoardMeetingSchema: import("mongoose").Schema<BoardMeeting,
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
+    agendaItems?: import("mongoose").SchemaDefinitionProperty<{
+        title: string;
+        presenter?: string;
+        votesFor?: number;
+        votesAgainst?: number;
+        abstentions?: number;
+        outcome?: string;
+    }[] | undefined, BoardMeeting, Document<unknown, {}, BoardMeeting, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
     packItems?: import("mongoose").SchemaDefinitionProperty<string[], BoardMeeting, Document<unknown, {}, BoardMeeting, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{
@@ -157,7 +193,38 @@ export declare const BoardMeetingSchema: import("mongoose").Schema<BoardMeeting,
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
+    minutesComments?: import("mongoose").SchemaDefinitionProperty<{
+        author: string;
+        comment: string;
+        createdAt: Date;
+    }[] | undefined, BoardMeeting, Document<unknown, {}, BoardMeeting, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
     minutesStatus?: import("mongoose").SchemaDefinitionProperty<string, BoardMeeting, Document<unknown, {}, BoardMeeting, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    executedMinutesUrl?: import("mongoose").SchemaDefinitionProperty<string | undefined, BoardMeeting, Document<unknown, {}, BoardMeeting, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    eSignatureStatus?: import("mongoose").SchemaDefinitionProperty<string | undefined, BoardMeeting, Document<unknown, {}, BoardMeeting, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{
         _id: Types.ObjectId;
@@ -178,10 +245,13 @@ export declare const BoardMeetingSchema: import("mongoose").Schema<BoardMeeting,
     resolutions?: import("mongoose").SchemaDefinitionProperty<{
         _id?: Types.ObjectId;
         title: string;
+        reference?: string;
+        approvingBody?: string;
         status: string;
         assignedToId?: string;
         dueDate?: Date;
         generatedTaskId?: string;
+        generatedObligationId?: string;
     }[], BoardMeeting, Document<unknown, {}, BoardMeeting, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<BoardMeeting & Required<{

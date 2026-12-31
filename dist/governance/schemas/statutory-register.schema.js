@@ -17,6 +17,7 @@ let StatutoryRegister = class StatutoryRegister extends mongoose_2.Document {
     clientId;
     registerType;
     entries;
+    amendmentHistory;
 };
 exports.StatutoryRegister = StatutoryRegister;
 __decorate([
@@ -36,8 +37,12 @@ __decorate([
             'beneficial_owners',
             'secretaries',
             'allotments',
+            'share_transfers',
             'charges',
+            'directors_interests',
+            'committee_membership',
             'powers_of_attorney',
+            'authorised_signatories',
         ],
     }),
     __metadata("design:type", String)
@@ -60,6 +65,19 @@ __decorate([
     }),
     __metadata("design:type", Array)
 ], StatutoryRegister.prototype, "entries", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        type: [
+            {
+                amendedAt: Date,
+                amendedBy: String,
+                summary: String,
+            },
+        ],
+        default: [],
+    }),
+    __metadata("design:type", Array)
+], StatutoryRegister.prototype, "amendmentHistory", void 0);
 exports.StatutoryRegister = StatutoryRegister = __decorate([
     (0, mongoose_1.Schema)({ timestamps: true, collection: 'statutory_registers' })
 ], StatutoryRegister);

@@ -21,17 +21,26 @@ const mongoose_2 = require("mongoose");
 const obligation_schema_1 = require("./schemas/obligation.schema");
 const regulator_schema_1 = require("./schemas/regulator.schema");
 const obligation_rule_schema_1 = require("./schemas/obligation-rule.schema");
+const regulatory_correspondence_schema_1 = require("./schemas/regulatory-correspondence.schema");
+const task_schema_1 = require("../tasks/schemas/task.schema");
+const entity_schema_1 = require("../entities/schemas/entity.schema");
 const notification_service_1 = require("../notifications/notification.service");
 let ObligationsService = ObligationsService_1 = class ObligationsService {
     obligationModel;
     regulatorModel;
     ruleModel;
+    correspondenceModel;
+    taskModel;
+    entityModel;
     notificationService;
     logger = new common_1.Logger(ObligationsService_1.name);
-    constructor(obligationModel, regulatorModel, ruleModel, notificationService) {
+    constructor(obligationModel, regulatorModel, ruleModel, correspondenceModel, taskModel, entityModel, notificationService) {
         this.obligationModel = obligationModel;
         this.regulatorModel = regulatorModel;
         this.ruleModel = ruleModel;
+        this.correspondenceModel = correspondenceModel;
+        this.taskModel = taskModel;
+        this.entityModel = entityModel;
         this.notificationService = notificationService;
     }
     async onModuleInit() {
@@ -140,8 +149,127 @@ let ObligationsService = ObligationsService_1 = class ObligationsService {
         ob.evidenceDocIds = Array.from(new Set([...(ob.evidenceDocIds || []), ...cleanDocs]));
         ob.closureNotes = closureNotes;
         ob.status = 'completed';
+        ob.workflowStage = 'completed';
+        ob.lastVerification = new Date();
         ob.completedAt = new Date();
+        await ob.save();
+        let monthsToAdd = 0;
+        let holidayRule = 'next_business_day';
+        let nextRuleVersion = ob.ruleVersion || 1;
+        if (ob.ruleId) {
+            const rule = await this.ruleModel.findById(ob.ruleId).exec();
+            if (rule && rule.active && (rule.ruleType === 'recurring' || rule.ruleType === 'fye_relative')) {
+                monthsToAdd = Number(rule.frequencyMonths) || 12;
+                holidayRule = rule.holidayRule || 'next_business_day';
+                nextRuleVersion = rule.version || 1;
+            }
+        }
+        else if (ob.frequency) {
+            const f = ob.frequency.toLowerCase();
+            if (f.includes('month'))
+                monthsToAdd = 1;
+            else if (f.includes('quarter'))
+                monthsToAdd = 3;
+            else if (f.includes('semi') || f.includes('6'))
+                monthsToAdd = 6;
+            else if (f.includes('annual') || f.includes('year'))
+                monthsToAdd = 12;
+        }
+        if (monthsToAdd > 0) {
+            const nextLegal = new Date(ob.legalDeadline);
+            nextLegal.setMonth(nextLegal.getMonth() + monthsToAdd);
+            if (holidayRule === 'next_business_day') {
+                while (nextLegal.getDay() === 0 || nextLegal.getDay() === 6) {
+                    nextLegal.setDate(nextLegal.getDate() + 1);
+                }
+            }
+            await this.createObligation({
+                entityId: String(ob.entityId),
+                clientId: ob.clientId ? String(ob.clientId) : undefined,
+                engagementId: ob.engagementId ? String(ob.engagementId) : undefined,
+                sourceType: ob.sourceType,
+                sourceId: ob.sourceId,
+                regulatorId: ob.regulatorId,
+                ruleId: ob.ruleId,
+                title: ob.title,
+                description: ob.description,
+                clause: ob.clause,
+                frequency: ob.frequency,
+                riskRating: ob.riskRating,
+                ruleVersion: nextRuleVersion,
+                legalDeadline: nextLegal,
+                ownerId: ob.ownerId,
+                supervisorId: ob.supervisorId,
+            });
+        }
+        return ob;
+    }
+    async advanceWorkflow(id, workflowStage, actorEmail, filingDetails) {
+        const ob = await this.obligationModel.findById(id).exec();
+        if (!ob)
+            throw new common_1.NotFoundException('Obligation not found.');
+        ob.workflowStage = workflowStage;
+        if (filingDetails) {
+            ob.filingDetails = { ...(ob.filingDetails || {}), ...filingDetails };
+        }
+        if (workflowStage === 'verification') {
+            ob.lastVerification = new Date();
+        }
+        if (workflowStage === 'completed') {
+            throw new common_1.BadRequestException('Use evidence-gated closure (/close) to mark an obligation completed.');
+        }
+        if (workflowStage === 'returned_for_correction' && ob.ownerId) {
+            await this.notificationService.dispatch({
+                recipientId: String(ob.ownerId),
+                type: 'obligation_returned',
+                title: `Obligation Returned for Correction: ${ob.title}`,
+                message: `Returned by ${actorEmail}. Please review and update.`,
+                entityType: 'Obligation',
+                entityId: String(ob._id),
+                channels: ['portal', 'email'],
+            });
+        }
         return ob.save();
+    }
+    async recordCorrespondence(dto, actorId) {
+        const ent = mongoose_2.Types.ObjectId.isValid(dto.entityId)
+            ? await this.entityModel.findById(dto.entityId).select('clientId').exec()
+            : null;
+        const corr = await this.correspondenceModel.create({
+            ...dto,
+            entityId: new mongoose_2.Types.ObjectId(dto.entityId),
+            clientId: ent?.clientId,
+            regulatorId: dto.regulatorId && mongoose_2.Types.ObjectId.isValid(dto.regulatorId)
+                ? new mongoose_2.Types.ObjectId(dto.regulatorId)
+                : undefined,
+            receivedDate: dto.receivedDate ? new Date(dto.receivedDate) : new Date(),
+            responseDeadline: dto.responseDeadline ? new Date(dto.responseDeadline) : undefined,
+        });
+        if (corr.responseDeadline) {
+            const ob = await this.createObligation({
+                entityId: String(corr.entityId),
+                clientId: corr.clientId ? String(corr.clientId) : undefined,
+                sourceType: 'regulatory_notice',
+                sourceId: corr._id,
+                regulatorId: corr.regulatorId ? String(corr.regulatorId) : undefined,
+                title: `[Regulatory Notice Response] ${corr.subject}`,
+                description: corr.remediationCommitment || `Response to ${corr.correspondenceType} (${corr.referenceNumber || 'N/A'})`,
+                legalDeadline: corr.responseDeadline,
+                ownerId: actorId,
+            });
+            const task = await this.taskModel.create({
+                title: `Respond to Regulatory ${corr.correspondenceType}: ${corr.subject}`,
+                description: `Response deadline: ${corr.responseDeadline.toDateString()}`,
+                dueDate: corr.responseDeadline,
+                priority: 'high',
+                status: 'pending',
+                assignedTo: actorId && mongoose_2.Types.ObjectId.isValid(actorId) ? new mongoose_2.Types.ObjectId(actorId) : undefined,
+            });
+            corr.generatedObligationId = ob._id;
+            corr.generatedTaskId = task._id;
+            await corr.save();
+        }
+        return corr;
     }
     async runDailyReminderSweep() {
         const active = await this.obligationModel
@@ -153,6 +281,26 @@ let ObligationsService = ObligationsService_1 = class ObligationsService {
             const daysLeft = Math.ceil((new Date(ob.legalDeadline).getTime() - now) / (1000 * 60 * 60 * 24));
             if (daysLeft < 0 && ob.status !== 'overdue') {
                 ob.status = 'overdue';
+                if (ob.supervisorId) {
+                    ob.escalationHistory = [
+                        ...(ob.escalationHistory || []),
+                        {
+                            escalatedAt: new Date(),
+                            escalatedTo: String(ob.supervisorId),
+                            reason: 'Legal deadline overdue',
+                            daysOverdue: Math.abs(daysLeft),
+                        },
+                    ];
+                    await this.notificationService.dispatch({
+                        recipientId: String(ob.supervisorId),
+                        type: 'obligation_escalation',
+                        title: `ESCALATION (Overdue ${Math.abs(daysLeft)}d): ${ob.title}`,
+                        message: `Legal deadline passed on ${new Date(ob.legalDeadline).toLocaleDateString('en-GB')}.`,
+                        entityType: 'Obligation',
+                        entityId: String(ob._id),
+                        channels: ['portal', 'email', 'whatsapp'],
+                    });
+                }
                 await ob.save();
             }
             else if (daysLeft >= 0 && daysLeft <= 14 && ob.status === 'upcoming') {
@@ -188,7 +336,13 @@ exports.ObligationsService = ObligationsService = ObligationsService_1 = __decor
     __param(0, (0, mongoose_1.InjectModel)(obligation_schema_1.Obligation.name)),
     __param(1, (0, mongoose_1.InjectModel)(regulator_schema_1.Regulator.name)),
     __param(2, (0, mongoose_1.InjectModel)(obligation_rule_schema_1.ObligationRule.name)),
+    __param(3, (0, mongoose_1.InjectModel)(regulatory_correspondence_schema_1.RegulatoryCorrespondence.name)),
+    __param(4, (0, mongoose_1.InjectModel)(task_schema_1.Task.name)),
+    __param(5, (0, mongoose_1.InjectModel)(entity_schema_1.Entity.name)),
     __metadata("design:paramtypes", [mongoose_2.Model,
+        mongoose_2.Model,
+        mongoose_2.Model,
+        mongoose_2.Model,
         mongoose_2.Model,
         mongoose_2.Model,
         notification_service_1.NotificationService])

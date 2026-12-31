@@ -39,6 +39,12 @@ export class Message extends Document {
   @Prop() messageId?: string;
   @Prop() threadId?: string;
   @Prop({ default: 'email' }) channel?: string; // 'email' | 'chat' | 'client_update'
+  @Prop({
+    default: 'client_shared',
+    enum: ['internal_stalwart', 'joint_legal_team', 'workstream', 'client_shared'],
+  })
+  channelScope?: string;
+  @Prop({ type: Types.ObjectId, ref: 'Workstream' }) workstreamId?: Types.ObjectId;
   @Prop({ default: 'general' }) category?: string; // 'general' | 'client_update'
   @Prop({ type: [String], default: [] }) deliveryChannels?: string[]; // ['message', 'email']
   @Prop({ default: 'not_configured' }) emailStatus?: string; // 'sent' | 'failed' | 'not_configured' | 'skipped'

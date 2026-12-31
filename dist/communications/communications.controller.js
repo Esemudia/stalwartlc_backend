@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CommunicationsController = void 0;
 const common_1 = require("@nestjs/common");
+const request_context_1 = require("../auth/request-context");
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
 const message_schema_1 = require("./schemas/message.schema");
@@ -805,7 +806,7 @@ let CommunicationsController = class CommunicationsController {
         const created = new this.model(createDto);
         return await created.save();
     }
-    async findAll(query) {
+    async findAll(query, req) {
         const filter = {};
         if (query.direction)
             filter.direction = query.direction;
@@ -813,6 +814,19 @@ let CommunicationsController = class CommunicationsController {
             filter.status = query.status;
         if (query.matterId)
             filter.matterId = query.matterId;
+        if (query.workstreamId && mongoose_2.Types.ObjectId.isValid(query.workstreamId)) {
+            filter.workstreamId = new mongoose_2.Types.ObjectId(query.workstreamId);
+        }
+        if (query.channelScope) {
+            filter.channelScope = query.channelScope;
+        }
+        const callerRole = (0, request_context_1.normalizeRole)(req?.user?.role);
+        if ((0, request_context_1.isClientRole)(callerRole)) {
+            filter.channelScope = { $in: ['client_shared', null] };
+        }
+        else if ((0, request_context_1.isExternalRole)(callerRole)) {
+            filter.channelScope = { $in: ['joint_legal_team', 'workstream', 'client_shared'] };
+        }
         if (query.category) {
             filter.category = query.category;
         }
@@ -974,8 +988,9 @@ __decorate([
 __decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Query)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], CommunicationsController.prototype, "findAll", null);
 __decorate([

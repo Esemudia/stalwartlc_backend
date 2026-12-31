@@ -9,6 +9,8 @@ export declare class Matter extends Document {
     clientId: Types.ObjectId;
     entityId?: Types.ObjectId;
     engagementType?: string;
+    engagementMode?: string;
+    leadOrganisationId?: Types.ObjectId;
     publicationState?: string;
     externalOrganisationIds?: Types.ObjectId[];
     description?: string;
@@ -153,6 +155,24 @@ export declare const MatterSchema: import("mongoose").Schema<Matter, import("mon
         id: string;
     }>> | undefined;
     engagementType?: import("mongoose").SchemaDefinitionProperty<string | undefined, Matter, Document<unknown, {}, Matter, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Matter & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    engagementMode?: import("mongoose").SchemaDefinitionProperty<string | undefined, Matter, Document<unknown, {}, Matter, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Matter & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    leadOrganisationId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Matter, Document<unknown, {}, Matter, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Matter & Required<{
         _id: Types.ObjectId;

@@ -14,6 +14,7 @@ export class CorporateEvent extends Document {
   @Prop() verifiedAt?: Date;
   @Prop({ type: [Types.ObjectId], default: [] }) generatedObligationIds: Types.ObjectId[];
   @Prop({ type: [Types.ObjectId], default: [] }) generatedTaskIds: Types.ObjectId[];
+  @Prop({ type: Types.ObjectId, ref: 'Approval' }) generatedApprovalId?: Types.ObjectId;
 }
 
 export const CorporateEventSchema = SchemaFactory.createForClass(CorporateEvent);

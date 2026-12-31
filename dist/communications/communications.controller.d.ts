@@ -197,7 +197,7 @@ export declare class CommunicationsController {
     } & {
         id: string;
     }>;
-    findAll(query: any): Promise<(import("mongoose").Document<unknown, {}, Message, {}, import("mongoose").DefaultSchemaOptions> & Message & Required<{
+    findAll(query: any, req?: any): Promise<(import("mongoose").Document<unknown, {}, Message, {}, import("mongoose").DefaultSchemaOptions> & Message & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;

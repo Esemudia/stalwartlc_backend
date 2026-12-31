@@ -58,6 +58,12 @@ export class Matter extends Document {
   @Prop({ type: Types.ObjectId, ref: 'Entity' }) entityId?: Types.ObjectId;
   @Prop({ default: 'Legal Matter' }) engagementType?: string;
   @Prop({
+    default: 'internal',
+    enum: ['internal', 'stalwart_led_collaborative', 'external_led_collaborative'],
+  })
+  engagementMode?: string;
+  @Prop({ type: Types.ObjectId, ref: 'ExternalOrganisation' }) leadOrganisationId?: Types.ObjectId;
+  @Prop({
     default: 'client_published',
     enum: ['internal_stalwart', 'joint_legal_team', 'client_published'],
   })

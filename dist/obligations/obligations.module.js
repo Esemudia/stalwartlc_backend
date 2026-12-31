@@ -12,6 +12,9 @@ const mongoose_1 = require("@nestjs/mongoose");
 const obligation_schema_1 = require("./schemas/obligation.schema");
 const regulator_schema_1 = require("./schemas/regulator.schema");
 const obligation_rule_schema_1 = require("./schemas/obligation-rule.schema");
+const regulatory_correspondence_schema_1 = require("./schemas/regulatory-correspondence.schema");
+const task_schema_1 = require("../tasks/schemas/task.schema");
+const entity_schema_1 = require("../entities/schemas/entity.schema");
 const obligations_service_1 = require("./obligations.service");
 const obligations_controller_1 = require("./obligations.controller");
 const notifications_module_1 = require("../notifications/notifications.module");
@@ -25,6 +28,9 @@ exports.ObligationsModule = ObligationsModule = __decorate([
                 { name: obligation_schema_1.Obligation.name, schema: obligation_schema_1.ObligationSchema },
                 { name: regulator_schema_1.Regulator.name, schema: regulator_schema_1.RegulatorSchema },
                 { name: obligation_rule_schema_1.ObligationRule.name, schema: obligation_rule_schema_1.ObligationRuleSchema },
+                { name: regulatory_correspondence_schema_1.RegulatoryCorrespondence.name, schema: regulatory_correspondence_schema_1.RegulatoryCorrespondenceSchema },
+                { name: task_schema_1.Task.name, schema: task_schema_1.TaskSchema },
+                { name: entity_schema_1.Entity.name, schema: entity_schema_1.EntitySchema },
             ]),
             notifications_module_1.NotificationsModule,
         ],

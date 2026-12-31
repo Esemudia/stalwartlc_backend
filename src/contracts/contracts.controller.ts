@@ -154,4 +154,46 @@ export class ContractsController {
     }
     return this.contractModel.findByIdAndUpdate(id, dto, { new: true }).exec();
   }
+
+  @Post(':id/checklist')
+  async addChecklistItem(@Param('id') id: string, @Body() item: any, @Req() req: any) {
+    const role = normalizeRole(req?.user?.role);
+    if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+      throw new ForbiddenException('Permission denied.');
+    }
+    const contract = await this.contractModel.findById(id).exec();
+    if (!contract) throw new NotFoundException('Contract not found.');
+    contract.transactionChecklist = [
+      ...(contract.transactionChecklist || []),
+      {
+        title: item.title,
+        phase: item.phase || contract.transactionPhase || 'due_diligence',
+        dependency: item.dependency,
+        owner: item.owner || req?.user?.email,
+        status: item.status || 'pending',
+      },
+    ];
+    return contract.save();
+  }
+
+  @Patch(':id/checklist/:itemIndex')
+  async toggleChecklistItem(
+    @Param('id') id: string,
+    @Param('itemIndex') itemIndex: string,
+    @Body() body: { status: string },
+    @Req() req: any,
+  ) {
+    const role = normalizeRole(req?.user?.role);
+    if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+      throw new ForbiddenException('Permission denied.');
+    }
+    const contract = await this.contractModel.findById(id).exec();
+    if (!contract) throw new NotFoundException('Contract not found.');
+    const idx = Number(itemIndex);
+    if (!contract.transactionChecklist || !contract.transactionChecklist[idx]) {
+      throw new NotFoundException('Checklist item not found.');
+    }
+    contract.transactionChecklist[idx].status = body.status || 'completed';
+    return contract.save();
+  }
 }

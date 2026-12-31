@@ -13,8 +13,12 @@ export class StatutoryRegister extends Document {
       'beneficial_owners',
       'secretaries',
       'allotments',
+      'share_transfers',
       'charges',
+      'directors_interests',
+      'committee_membership',
       'powers_of_attorney',
+      'authorised_signatories',
     ],
   })
   registerType: string;
@@ -43,6 +47,21 @@ export class StatutoryRegister extends Document {
     status: string;
     supportingDocIds?: string[];
     notes?: string;
+  }>;
+  @Prop({
+    type: [
+      {
+        amendedAt: Date,
+        amendedBy: String,
+        summary: String,
+      },
+    ],
+    default: [],
+  })
+  amendmentHistory: Array<{
+    amendedAt: Date;
+    amendedBy: string;
+    summary: string;
   }>;
 }
 

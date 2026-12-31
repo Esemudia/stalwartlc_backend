@@ -121,4 +121,66 @@ export class LicencesController {
     }
     return this.licenceModel.findByIdAndUpdate(id, dto, { new: true }).exec();
   }
+
+  @Post(':id/conditions')
+  async addConditionObligation(
+    @Param('id') id: string,
+    @Body() body: { title: string; legalDeadline: string; description?: string; riskRating?: string },
+    @Req() req: any,
+  ) {
+    const role = normalizeRole(req?.user?.role);
+    if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+      throw new ForbiddenException('Permission denied.');
+    }
+    const lic = await this.licenceModel.findById(id).exec();
+    if (!lic) throw new ForbiddenException('Licence not found.');
+    return this.obligationsService.createObligation({
+      entityId: String(lic.entityId),
+      clientId: lic.clientId ? String(lic.clientId) : undefined,
+      sourceType: 'licence',
+      sourceId: lic._id,
+      title: `[${lic.instrumentType} Condition] ${body.title}`,
+      description: body.description,
+      legalDeadline: body.legalDeadline,
+      riskRating: body.riskRating || 'medium',
+      ownerId: Types.ObjectId.isValid(req?.user?.userId) ? req.user.userId : undefined,
+    });
+  }
+
+  @Post(':id/renew')
+  async recordRenewal(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      status?: 'renewal_in_progress' | 'active';
+      renewalSubmissionDate?: string;
+      newExpiryDate?: string;
+      replacementInstrumentRef?: string;
+      notes?: string;
+    },
+    @Req() req: any,
+  ) {
+    const role = normalizeRole(req?.user?.role);
+    if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+      throw new ForbiddenException('Permission denied.');
+    }
+    const lic = await this.licenceModel.findById(id).exec();
+    if (!lic) throw new ForbiddenException('Licence not found.');
+
+    if (body.status) lic.status = body.status;
+    if (body.renewalSubmissionDate) lic.renewalSubmissionDate = new Date(body.renewalSubmissionDate);
+    if (body.replacementInstrumentRef) lic.replacementInstrumentRef = body.replacementInstrumentRef;
+    if (body.newExpiryDate) lic.expiryDate = new Date(body.newExpiryDate);
+
+    lic.renewalAmendmentHistory = [
+      ...(lic.renewalAmendmentHistory || []),
+      {
+        action: body.newExpiryDate ? 'renewed_or_extended' : 'renewal_submitted',
+        date: new Date(),
+        notes: body.notes || '',
+        actor: req?.user?.email || 'Counsel',
+      },
+    ];
+    return lic.save();
+  }
 }

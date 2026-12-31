@@ -6,6 +6,14 @@ export declare class ExternalInvitation extends Document {
     lastName?: string;
     role: string;
     assignedMatterIds: Types.ObjectId[];
+    assignedWorkstreamIds?: Types.ObjectId[];
+    approvalStatus?: string;
+    nominatedBy?: Types.ObjectId;
+    permissions?: {
+        canUpload: boolean;
+        canDownload: boolean;
+        canComment: boolean;
+    };
     tokenHash: string;
     expiresAt: Date;
     accessExpiresAt?: Date;
@@ -86,6 +94,46 @@ export declare const ExternalInvitationSchema: import("mongoose").Schema<Externa
         id: string;
     }>> | undefined;
     accessExpiresAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, ExternalInvitation, Document<unknown, {}, ExternalInvitation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<ExternalInvitation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    permissions?: import("mongoose").SchemaDefinitionProperty<{
+        canUpload: boolean;
+        canDownload: boolean;
+        canComment: boolean;
+    } | undefined, ExternalInvitation, Document<unknown, {}, ExternalInvitation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<ExternalInvitation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    assignedWorkstreamIds?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId[] | undefined, ExternalInvitation, Document<unknown, {}, ExternalInvitation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<ExternalInvitation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    approvalStatus?: import("mongoose").SchemaDefinitionProperty<string | undefined, ExternalInvitation, Document<unknown, {}, ExternalInvitation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<ExternalInvitation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    nominatedBy?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, ExternalInvitation, Document<unknown, {}, ExternalInvitation, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<ExternalInvitation & Required<{
         _id: Types.ObjectId;

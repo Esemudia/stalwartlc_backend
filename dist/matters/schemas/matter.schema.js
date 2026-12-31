@@ -63,6 +63,8 @@ let Matter = class Matter extends mongoose_2.Document {
     clientId;
     entityId;
     engagementType;
+    engagementMode;
+    leadOrganisationId;
     publicationState;
     externalOrganisationIds;
     description;
@@ -111,6 +113,17 @@ __decorate([
     (0, mongoose_1.Prop)({ default: 'Legal Matter' }),
     __metadata("design:type", String)
 ], Matter.prototype, "engagementType", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        default: 'internal',
+        enum: ['internal', 'stalwart_led_collaborative', 'external_led_collaborative'],
+    }),
+    __metadata("design:type", String)
+], Matter.prototype, "engagementMode", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'ExternalOrganisation' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Matter.prototype, "leadOrganisationId", void 0);
 __decorate([
     (0, mongoose_1.Prop)({
         default: 'client_published',

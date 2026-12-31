@@ -16,9 +16,72 @@ export class Obligation extends Document {
   @Prop({ type: Types.ObjectId, ref: 'ObligationRule' }) ruleId?: Types.ObjectId;
   @Prop({ required: true }) title: string;
   @Prop() description?: string;
+  @Prop() clause?: string;
+  @Prop() trigger?: string;
+  @Prop() frequency?: string;
+  @Prop() effectivePeriod?: string;
+  @Prop({ type: [String], default: [] }) dependencies?: string[];
+  @Prop() defaultConsequences?: string;
+  @Prop({ default: 'medium', enum: ['low', 'medium', 'high', 'critical'] }) riskRating?: string;
+  @Prop() lastVerification?: Date;
+  @Prop({ default: 1 }) ruleVersion?: number;
   @Prop({ required: true }) legalDeadline: Date;
   @Prop() internalDeadline?: Date;
   @Prop() originalDeadline?: Date;
+  @Prop({
+    default: 'identified',
+    enum: [
+      'identified',
+      'assigned',
+      'preparation',
+      'review',
+      'approval',
+      'submission',
+      'acknowledgement',
+      'verification',
+      'completed',
+      'returned_for_correction',
+      'deferred',
+    ],
+  })
+  workflowStage?: string;
+  @Prop({
+    type: {
+      submissionDate: Date,
+      filingReference: String,
+      filingReceiptUrl: String,
+      acknowledgementDate: Date,
+      regulatorResponse: String,
+      approvalOrRejection: String,
+      feesPaid: String,
+    },
+  })
+  filingDetails?: {
+    submissionDate?: Date;
+    filingReference?: string;
+    filingReceiptUrl?: string;
+    acknowledgementDate?: Date;
+    regulatorResponse?: string;
+    approvalOrRejection?: string;
+    feesPaid?: string;
+  };
+  @Prop({
+    type: [
+      {
+        escalatedAt: Date,
+        escalatedTo: String,
+        reason: String,
+        daysOverdue: Number,
+      },
+    ],
+    default: [],
+  })
+  escalationHistory?: Array<{
+    escalatedAt: Date;
+    escalatedTo: string;
+    reason: string;
+    daysOverdue: number;
+  }>;
   @Prop({
     type: [
       {

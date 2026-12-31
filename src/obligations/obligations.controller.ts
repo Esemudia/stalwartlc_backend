@@ -14,6 +14,7 @@ import { Model, Types } from 'mongoose';
 import { Obligation } from './schemas/obligation.schema';
 import { Regulator } from './schemas/regulator.schema';
 import { ObligationRule } from './schemas/obligation-rule.schema';
+import { RegulatoryCorrespondence } from './schemas/regulatory-correspondence.schema';
 import { ObligationsService } from './obligations.service';
 import { isAdminRole, isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
 
@@ -23,6 +24,8 @@ export class ObligationsController {
     @InjectModel(Obligation.name) private readonly obligationModel: Model<Obligation>,
     @InjectModel(Regulator.name) private readonly regulatorModel: Model<Regulator>,
     @InjectModel(ObligationRule.name) private readonly ruleModel: Model<ObligationRule>,
+    @InjectModel(RegulatoryCorrespondence.name)
+    private readonly correspondenceModel: Model<RegulatoryCorrespondence>,
     private readonly obligationsService: ObligationsService,
   ) {}
 
@@ -129,5 +132,58 @@ export class ObligationsController {
       body.closureNotes,
       Boolean(body.overrideWithoutEvidence && isAdminRole(role)),
     );
+  }
+
+  @Patch(':id/workflow')
+  async advanceWorkflow(
+    @Param('id') id: string,
+    @Body() body: { workflowStage: string; filingDetails?: any },
+    @Req() req: any,
+  ) {
+    const role = normalizeRole(req?.user?.role);
+    if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+      throw new ForbiddenException('Only firm counsel or administrators can update workflow.');
+    }
+    return this.obligationsService.advanceWorkflow(
+      id,
+      body.workflowStage,
+      req?.user?.email || 'Counsel',
+      body.filingDetails,
+    );
+  }
+
+  @Get('correspondence')
+  async listCorrespondence(
+    @Req() req: any,
+    @Query('entityId') entityId?: string,
+    @Query('clientId') clientId?: string,
+  ) {
+    const authUser = req?.user;
+    const role = normalizeRole(authUser?.role);
+    if (isExternalRole(role)) return [];
+    const filter: any = {};
+    if (isClientRole(role) && authUser?.clientId) {
+      filter.clientId = new Types.ObjectId(authUser.clientId);
+    } else if (clientId && Types.ObjectId.isValid(clientId)) {
+      filter.clientId = new Types.ObjectId(clientId);
+    }
+    if (entityId && Types.ObjectId.isValid(entityId)) {
+      filter.entityId = new Types.ObjectId(entityId);
+    }
+    return this.correspondenceModel
+      .find(filter)
+      .populate('entityId', 'name')
+      .populate('regulatorId', 'name')
+      .sort({ receivedDate: -1 })
+      .exec();
+  }
+
+  @Post('correspondence')
+  async createCorrespondence(@Body() dto: any, @Req() req: any) {
+    const role = normalizeRole(req?.user?.role);
+    if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+      throw new ForbiddenException('Only firm counsel or administrators can log correspondence.');
+    }
+    return this.obligationsService.recordCorrespondence(dto, req?.user?.userId);
   }
 }

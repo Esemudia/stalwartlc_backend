@@ -21,6 +21,9 @@ let Entity = class Entity extends mongoose_2.Document {
     fye;
     shareCapital;
     registeredOffice;
+    parentEntityId;
+    constitutionDocUrl;
+    auditorName;
     taxIds;
     governanceRules;
     isPrimary;
@@ -60,6 +63,18 @@ __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], Entity.prototype, "registeredOffice", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Entity' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Entity.prototype, "parentEntityId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Entity.prototype, "constitutionDocUrl", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Entity.prototype, "auditorName", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ type: Object }),
     __metadata("design:type", Object)

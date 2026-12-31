@@ -24,6 +24,7 @@ let CorporateEvent = class CorporateEvent extends mongoose_2.Document {
     verifiedAt;
     generatedObligationIds;
     generatedTaskIds;
+    generatedApprovalId;
 };
 exports.CorporateEvent = CorporateEvent;
 __decorate([
@@ -70,6 +71,10 @@ __decorate([
     (0, mongoose_1.Prop)({ type: [mongoose_2.Types.ObjectId], default: [] }),
     __metadata("design:type", Array)
 ], CorporateEvent.prototype, "generatedTaskIds", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Approval' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], CorporateEvent.prototype, "generatedApprovalId", void 0);
 exports.CorporateEvent = CorporateEvent = __decorate([
     (0, mongoose_1.Schema)({ timestamps: true, collection: 'corporate_events' })
 ], CorporateEvent);

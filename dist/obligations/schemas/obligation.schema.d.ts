@@ -9,9 +9,34 @@ export declare class Obligation extends Document {
     ruleId?: Types.ObjectId;
     title: string;
     description?: string;
+    clause?: string;
+    trigger?: string;
+    frequency?: string;
+    effectivePeriod?: string;
+    dependencies?: string[];
+    defaultConsequences?: string;
+    riskRating?: string;
+    lastVerification?: Date;
+    ruleVersion?: number;
     legalDeadline: Date;
     internalDeadline?: Date;
     originalDeadline?: Date;
+    workflowStage?: string;
+    filingDetails?: {
+        submissionDate?: Date;
+        filingReference?: string;
+        filingReceiptUrl?: string;
+        acknowledgementDate?: Date;
+        regulatorResponse?: string;
+        approvalOrRejection?: string;
+        feesPaid?: string;
+    };
+    escalationHistory?: Array<{
+        escalatedAt: Date;
+        escalatedTo: string;
+        reason: string;
+        daysOverdue: number;
+    }>;
     extensionHistory: Array<{
         previousDeadline: Date;
         newDeadline: Date;
@@ -136,6 +161,87 @@ export declare const ObligationSchema: import("mongoose").Schema<Obligation, imp
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
+    clause?: import("mongoose").SchemaDefinitionProperty<string | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    trigger?: import("mongoose").SchemaDefinitionProperty<string | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    frequency?: import("mongoose").SchemaDefinitionProperty<string | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    effectivePeriod?: import("mongoose").SchemaDefinitionProperty<string | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    dependencies?: import("mongoose").SchemaDefinitionProperty<string[] | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    defaultConsequences?: import("mongoose").SchemaDefinitionProperty<string | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    riskRating?: import("mongoose").SchemaDefinitionProperty<string | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    lastVerification?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    ruleVersion?: import("mongoose").SchemaDefinitionProperty<number | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
     legalDeadline?: import("mongoose").SchemaDefinitionProperty<Date, Obligation, Document<unknown, {}, Obligation, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
@@ -155,6 +261,46 @@ export declare const ObligationSchema: import("mongoose").Schema<Obligation, imp
         id: string;
     }>> | undefined;
     originalDeadline?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    workflowStage?: import("mongoose").SchemaDefinitionProperty<string | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    filingDetails?: import("mongoose").SchemaDefinitionProperty<{
+        submissionDate?: Date;
+        filingReference?: string;
+        filingReceiptUrl?: string;
+        acknowledgementDate?: Date;
+        regulatorResponse?: string;
+        approvalOrRejection?: string;
+        feesPaid?: string;
+    } | undefined, Obligation, Document<unknown, {}, Obligation, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    escalationHistory?: import("mongoose").SchemaDefinitionProperty<{
+        escalatedAt: Date;
+        escalatedTo: string;
+        reason: string;
+        daysOverdue: number;
+    }[] | undefined, Obligation, Document<unknown, {}, Obligation, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Obligation & Required<{
         _id: Types.ObjectId;

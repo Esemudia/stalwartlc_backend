@@ -95,6 +95,30 @@ export declare class ExternalOrganisationsController {
     } & {
         id: string;
     }>;
+    nominateTeamMember(dto: {
+        email: string;
+        firstName?: string;
+        lastName?: string;
+        role?: 'external_partner' | 'external_adviser';
+        assignedMatterIds?: string[];
+        assignedWorkstreamIds?: string[];
+    }, req: any): Promise<import("mongoose").Document<unknown, {}, ExternalInvitation, {}, import("mongoose").DefaultSchemaOptions> & ExternalInvitation & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    } & {
+        id: string;
+    }>;
+    approveNomination(id: string, req: any): Promise<{
+        invitation: import("mongoose").Document<unknown, {}, ExternalInvitation, {}, import("mongoose").DefaultSchemaOptions> & ExternalInvitation & Required<{
+            _id: Types.ObjectId;
+        }> & {
+            __v: number;
+        } & {
+            id: string;
+        };
+        inviteUrl: string;
+    }>;
     offboardOrganisation(id: string, req: any): Promise<{
         organisation: import("mongoose").Document<unknown, {}, ExternalOrganisation, {}, import("mongoose").DefaultSchemaOptions> & ExternalOrganisation & Required<{
             _id: Types.ObjectId;

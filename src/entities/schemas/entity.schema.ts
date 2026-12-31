@@ -27,6 +27,15 @@ export class Entity extends Document {
   @Prop()
   registeredOffice?: string;
 
+  @Prop({ type: Types.ObjectId, ref: 'Entity' })
+  parentEntityId?: Types.ObjectId;
+
+  @Prop()
+  constitutionDocUrl?: string;
+
+  @Prop()
+  auditorName?: string;
+
   @Prop({ type: Object })
   taxIds?: { tin?: string; vat?: string; cacStatus?: string };
 

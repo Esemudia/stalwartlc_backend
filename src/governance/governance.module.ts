@@ -5,6 +5,7 @@ import { CorporateEvent, CorporateEventSchema } from './schemas/corporate-event.
 import { BoardMeeting, BoardMeetingSchema } from './schemas/board-meeting.schema';
 import { GovernanceController } from './governance.controller';
 import { ObligationsModule } from '../obligations/obligations.module';
+import { ApprovalsModule } from '../approvals/approvals.module';
 import { Task, TaskSchema } from '../tasks/schemas/task.schema';
 import { Entity, EntitySchema } from '../entities/schemas/entity.schema';
 
@@ -18,6 +19,7 @@ import { Entity, EntitySchema } from '../entities/schemas/entity.schema';
       { name: Entity.name, schema: EntitySchema },
     ]),
     ObligationsModule,
+    ApprovalsModule,
   ],
   controllers: [GovernanceController],
   exports: [MongooseModule],

@@ -50,6 +50,26 @@ export class AppDocument extends MongooseDoc {
   @Prop({ default: 'standard' }) confidentiality: string;
   @Prop({ type: [String], default: [] }) tags: string[];
   @Prop({ type: Types.ObjectId, ref: 'User' }) uploadedBy: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'Workstream' }) workstreamId?: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'ExternalOrganisation' }) authorOrgId?: Types.ObjectId;
+  @Prop({
+    default: 'client_published',
+    enum: ['internal_stalwart', 'joint_legal_team', 'client_published'],
+  })
+  publicationState?: string;
+  @Prop({
+    default: 'draft',
+    enum: ['draft', 'returned_for_correction', 'approved_for_circulation', 'finalised', 'executed'],
+  })
+  reviewStatus?: string;
+  @Prop({
+    type: [{ author: String, comment: String, createdAt: Date }],
+    default: [],
+  })
+  comments?: Array<{ author: string; comment: string; createdAt: Date }>;
+  @Prop() publishedAt?: Date;
+  @Prop() publishedBy?: string;
+  @Prop() clientAcknowledgedAt?: Date;
   @Prop() fileUrl?: string;
   @Prop() filePath?: string;
   @Prop({ required: true }) filingdate?: Date;

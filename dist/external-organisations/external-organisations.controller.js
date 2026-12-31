@@ -250,6 +250,59 @@ let ExternalOrganisationsController = ExternalOrganisationsController_1 = class 
             throw new common_1.NotFoundException('Invitation not found.');
         return updated;
     }
+    async nominateTeamMember(dto, req) {
+        const orgId = req?.user?.organisationId;
+        if (!orgId || !mongoose_2.Types.ObjectId.isValid(orgId)) {
+            throw new common_1.ForbiddenException('Only designated external partners can nominate team members.');
+        }
+        const email = (dto?.email || '').trim().toLowerCase();
+        if (!email)
+            throw new common_1.BadRequestException('Nominee email is required.');
+        const rawToken = crypto.randomBytes(24).toString('hex');
+        return this.inviteModel.create({
+            organisationId: new mongoose_2.Types.ObjectId(orgId),
+            email,
+            firstName: dto.firstName?.trim(),
+            lastName: dto.lastName?.trim(),
+            role: dto.role || 'external_adviser',
+            assignedMatterIds: (dto.assignedMatterIds || [])
+                .filter((id) => mongoose_2.Types.ObjectId.isValid(id))
+                .map((id) => new mongoose_2.Types.ObjectId(id)),
+            assignedWorkstreamIds: (dto.assignedWorkstreamIds || [])
+                .filter((id) => mongoose_2.Types.ObjectId.isValid(id))
+                .map((id) => new mongoose_2.Types.ObjectId(id)),
+            approvalStatus: 'pending_approval',
+            nominatedBy: mongoose_2.Types.ObjectId.isValid(req?.user?.userId)
+                ? new mongoose_2.Types.ObjectId(req.user.userId)
+                : undefined,
+            tokenHash: this.hashToken(rawToken),
+            expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+        });
+    }
+    async approveNomination(id, req) {
+        if (!(0, request_context_1.isAdminRole)(req?.user?.role) && req?.user?.role !== 'lawyer') {
+            throw new common_1.ForbiddenException('Only Lead Counsel or Administrators can approve nominations.');
+        }
+        const inv = await this.inviteModel.findById(id).exec();
+        if (!inv)
+            throw new common_1.NotFoundException('Invitation not found.');
+        const rawToken = crypto.randomBytes(24).toString('hex');
+        inv.tokenHash = this.hashToken(rawToken);
+        inv.approvalStatus = 'approved';
+        inv.expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+        await inv.save();
+        const portalOrigin = process.env.ADMIN_PORTAL_URL || req?.headers?.origin || 'https://admin.stalwartlc.com';
+        const inviteUrl = `${String(portalOrigin).replace(/\/+$/, '')}/invite/external/${rawToken}`;
+        await this.emailService.sendEmail({
+            to: inv.email,
+            subject: 'Stalwart Law Consult — External Collaboration Invitation Approved',
+            clientName: [inv.firstName, inv.lastName].filter(Boolean).join(' ') || inv.email,
+            senderName: 'Stalwart Law Consult',
+            senderRole: 'admin',
+            body: `Your nomination to collaborate on Stalwart Law Consult has been approved.\n\nAccept your invitation:\n${inviteUrl}`,
+        });
+        return { invitation: inv, inviteUrl };
+    }
     async offboardOrganisation(id, req) {
         if (!(0, request_context_1.isAdminRole)(req?.user?.role)) {
             throw new common_1.ForbiddenException('Only administrators can offboard external organisations.');
@@ -335,6 +388,22 @@ __decorate([
     __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", Promise)
 ], ExternalOrganisationsController.prototype, "revokeInvitation", null);
+__decorate([
+    (0, common_1.Post)('nominate'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ExternalOrganisationsController.prototype, "nominateTeamMember", null);
+__decorate([
+    (0, common_1.Post)('invitations/:id/approve'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], ExternalOrganisationsController.prototype, "approveNomination", null);
 __decorate([
     (0, common_1.Post)(':id/offboard'),
     __param(0, (0, common_1.Param)('id')),

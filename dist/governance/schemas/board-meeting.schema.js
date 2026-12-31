@@ -22,10 +22,14 @@ let BoardMeeting = class BoardMeeting extends mongoose_2.Document {
     quorumRequired;
     quorumMet;
     attendees;
+    agendaItems;
     packItems;
     packDocUrl;
     minutesSummary;
+    minutesComments;
     minutesStatus;
+    executedMinutesUrl;
+    eSignatureStatus;
     lockedAt;
     resolutions;
 };
@@ -43,7 +47,10 @@ __decorate([
     __metadata("design:type", String)
 ], BoardMeeting.prototype, "title", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ default: 'Board Meeting' }),
+    (0, mongoose_1.Prop)({
+        default: 'Board Meeting',
+        enum: ['Board Meeting', 'Committee Meeting', 'AGM', 'EGM', 'Written / Circular Resolution'],
+    }),
     __metadata("design:type", String)
 ], BoardMeeting.prototype, "meetingType", void 0);
 __decorate([
@@ -69,12 +76,29 @@ __decorate([
                 name: String,
                 role: String,
                 present: { type: Boolean, default: false },
+                apology: { type: Boolean, default: false },
             },
         ],
         default: [],
     }),
     __metadata("design:type", Array)
 ], BoardMeeting.prototype, "attendees", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        type: [
+            {
+                title: String,
+                presenter: String,
+                votesFor: { type: Number, default: 0 },
+                votesAgainst: { type: Number, default: 0 },
+                abstentions: { type: Number, default: 0 },
+                outcome: { type: String, default: 'pending' },
+            },
+        ],
+        default: [],
+    }),
+    __metadata("design:type", Array)
+], BoardMeeting.prototype, "agendaItems", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ type: [String], default: [] }),
     __metadata("design:type", Array)
@@ -88,9 +112,24 @@ __decorate([
     __metadata("design:type", String)
 ], BoardMeeting.prototype, "minutesSummary", void 0);
 __decorate([
+    (0, mongoose_1.Prop)({
+        type: [{ author: String, comment: String, createdAt: Date }],
+        default: [],
+    }),
+    __metadata("design:type", Array)
+], BoardMeeting.prototype, "minutesComments", void 0);
+__decorate([
     (0, mongoose_1.Prop)({ default: 'draft', enum: ['draft', 'approved', 'locked'] }),
     __metadata("design:type", String)
 ], BoardMeeting.prototype, "minutesStatus", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], BoardMeeting.prototype, "executedMinutesUrl", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'pending', enum: ['pending', 'sent', 'signed'] }),
+    __metadata("design:type", String)
+], BoardMeeting.prototype, "eSignatureStatus", void 0);
 __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", Date)
@@ -100,10 +139,13 @@ __decorate([
         type: [
             {
                 title: String,
+                reference: String,
+                approvingBody: String,
                 status: { type: String, default: 'open' },
                 assignedToId: String,
                 dueDate: Date,
                 generatedTaskId: String,
+                generatedObligationId: String,
             },
         ],
         default: [],

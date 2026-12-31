@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Req } from '@nestjs/common';
+import { isExternalRole, normalizeRole } from '../auth/request-context';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { VerificationRecord } from './schemas/verificationrecord.schema';
@@ -81,7 +82,10 @@ export class VerificationController {
     }
 
     @Get()
-    async findAll() {
+    async findAll(@Req() req: any) {
+        if (isExternalRole(normalizeRole(req?.user?.role))) {
+            return [];
+        }
         // Query system documents, matters, and clients
         const systemDocs = await this.documentModel.find().exec();
         const systemMatters = await this.matterModel.find().exec();

@@ -11,6 +11,7 @@ export declare class CorporateEvent extends Document {
     verifiedAt?: Date;
     generatedObligationIds: Types.ObjectId[];
     generatedTaskIds: Types.ObjectId[];
+    generatedApprovalId?: Types.ObjectId;
 }
 export declare const CorporateEventSchema: import("mongoose").Schema<CorporateEvent, import("mongoose").Model<CorporateEvent, any, any, any, any, any, CorporateEvent>, {}, {}, {}, {}, import("mongoose").DefaultSchemaOptions, CorporateEvent, Document<unknown, {}, CorporateEvent, {
     id: string;
@@ -121,6 +122,15 @@ export declare const CorporateEventSchema: import("mongoose").Schema<CorporateEv
         id: string;
     }>> | undefined;
     generatedTaskIds?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId[], CorporateEvent, Document<unknown, {}, CorporateEvent, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<CorporateEvent & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    generatedApprovalId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, CorporateEvent, Document<unknown, {}, CorporateEvent, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<CorporateEvent & Required<{
         _id: Types.ObjectId;
