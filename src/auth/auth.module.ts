@@ -1,21 +1,32 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { MongooseModule } from '@nestjs/mongoose';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { UsersModule } from '../users/users.module';
+import { CommunicationsModule } from '../communications/communications.module';
 import { JwtStrategy } from './jwt.strategy';
+import { User, UserSchema } from '../users/schemas/user.schema';
+import { Client, ClientSchema } from '../clients/schemas/client.schema';
+import { getJwtSecret } from './jwt.config';
 
 @Module({
-    imports: [
-        UsersModule,
-        PassportModule,
-        JwtModule.register({
-            secret: 'super-secret-key-change-in-production',
-            signOptions: { expiresIn: '1d' },
-        }),
-    ],
-    providers: [AuthService, JwtStrategy],
-    controllers: [AuthController],
+  imports: [
+    UsersModule,
+    CommunicationsModule,
+    PassportModule,
+    MongooseModule.forFeature([
+      { name: User.name, schema: UserSchema },
+      { name: Client.name, schema: ClientSchema },
+    ]),
+    JwtModule.register({
+      secret: getJwtSecret(),
+      signOptions: { expiresIn: '1d' },
+    }),
+  ],
+  providers: [AuthService, JwtStrategy],
+  controllers: [AuthController],
+  exports: [AuthService, JwtModule],
 })
-export class AuthModule { }
+export class AuthModule {}

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Delete, Param, Headers, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Param, Headers, Req, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Matter } from './schemas/matter.schema';
@@ -9,6 +9,7 @@ import { Invoice } from '../invoices/schemas/invoice.schema';
 import { Event } from '../events/schemas/event.schema';
 import { Message } from '../communications/schemas/message.schema';
 import { AuditLog } from '../audit/schemas/auditlog.schema';
+import { isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
 
 @Controller('api/v1/matters')
 export class MattersController {
@@ -61,9 +62,11 @@ export class MattersController {
     @Post()
     async create(
         @Body() createMatterDto: any,
+        @Req() req: any,
         @Headers('x-user-role') headerRole?: string
     ) {
-        if (headerRole === 'lawyer') {
+        const effectiveRole = normalizeRole(req?.user?.role || headerRole);
+        if (effectiveRole === 'lawyer' || isClientRole(effectiveRole) || isExternalRole(effectiveRole) || effectiveRole === 'auditor') {
             throw new ForbiddenException('Only Administrators have permission to register new matters.');
         }
         const payload = { ...createMatterDto };
@@ -104,18 +107,43 @@ export class MattersController {
 
     @Get()
     async findAll(
+        @Req() req: any,
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
         @Headers('x-user-name') headerName?: string
     ) {
-        if ((headerRole || '').toLowerCase() === 'client') {
-            return await this.matterModel.find({
-                status: { $not: /^archived$/i }
-            }).exec();
+        const authUser = req?.user;
+        const effectiveRole = normalizeRole(authUser?.role || headerRole);
+        const effectiveId = authUser?.userId || headerId;
+        const effectiveEmail = authUser?.email || headerEmail;
+
+        if (isClientRole(effectiveRole)) {
+            const clientFilter: any = {
+                status: { $not: /^archived$/i },
+                publicationState: { $ne: 'internal_stalwart' },
+            };
+            const cid = authUser?.clientId || authUser?.userId;
+            if (cid) {
+                const candidates: any[] = [cid];
+                if (Types.ObjectId.isValid(cid)) candidates.push(new Types.ObjectId(cid));
+                clientFilter.clientId = { $in: candidates };
+            }
+            return await this.matterModel.find(clientFilter).sort({ createdAt: -1 }).exec();
         }
-        if (headerRole === 'lawyer') {
-            const lawyerIds = await this.resolveLawyerUserIds(headerId, headerEmail, headerName);
+        if (isExternalRole(effectiveRole)) {
+            const assignedIds = (authUser?.assignedMatterIds || [])
+                .filter((id: string) => Types.ObjectId.isValid(id))
+                .map((id: string) => new Types.ObjectId(id));
+            if (assignedIds.length === 0) return [];
+            return await this.matterModel.find({
+                _id: { $in: assignedIds },
+                status: { $not: /^archived$/i },
+                publicationState: { $in: ['joint_legal_team', 'client_published'] },
+            }).sort({ createdAt: -1 }).exec();
+        }
+        if (effectiveRole === 'lawyer') {
+            const lawyerIds = await this.resolveLawyerUserIds(effectiveId, effectiveEmail, headerName);
             if (lawyerIds.length === 0) {
                 return [];
             }
@@ -124,14 +152,15 @@ export class MattersController {
                     { assignedLawyerIds: { $in: lawyerIds } },
                     { assignedPartnerId: { $in: lawyerIds } }
                 ]
-            }).exec();
+            }).sort({ createdAt: -1 }).exec();
         }
-        return await this.matterModel.find().exec();
+        return await this.matterModel.find().sort({ createdAt: -1 }).exec();
     }
 
     @Get(':id')
     async findOne(
         @Param('id') id: string,
+        @Req() req: any,
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
@@ -141,11 +170,28 @@ export class MattersController {
         if (!matter) {
             throw new NotFoundException(`Matter ${id} not found`);
         }
-        if ((headerRole || '').toLowerCase() === 'client' && String(matter.status || '').toLowerCase() === 'archived') {
-            throw new NotFoundException(`Matter ${id} not found`);
+        const authUser = req?.user;
+        const effectiveRole = normalizeRole(authUser?.role || headerRole);
+        const effectiveId = authUser?.userId || headerId;
+        const effectiveEmail = authUser?.email || headerEmail;
+
+        if (isClientRole(effectiveRole)) {
+            if (String(matter.status || '').toLowerCase() === 'archived' || matter.publicationState === 'internal_stalwart') {
+                throw new NotFoundException(`Matter ${id} not found`);
+            }
+            const cid = authUser?.clientId || authUser?.userId;
+            if (cid && String(matter.clientId) !== String(cid)) {
+                throw new ForbiddenException('Access denied: This matter does not belong to your account.');
+            }
         }
-        if (headerRole === 'lawyer') {
-            const lawyerIds = await this.resolveLawyerUserIds(headerId, headerEmail, headerName);
+        if (isExternalRole(effectiveRole)) {
+            const assigned = (authUser?.assignedMatterIds || []).map(String);
+            if (!assigned.includes(String(matter._id)) || matter.publicationState === 'internal_stalwart') {
+                throw new ForbiddenException('Access denied: You are only permitted to access assigned engagements.');
+            }
+        }
+        if (effectiveRole === 'lawyer') {
+            const lawyerIds = await this.resolveLawyerUserIds(effectiveId, effectiveEmail, headerName);
             const isAssigned = lawyerIds.some(lid =>
                 (matter.assignedLawyerIds || []).some((aid: any) => aid.toString() === lid.toString()) ||
                 (matter.assignedPartnerId && matter.assignedPartnerId.toString() === lid.toString())

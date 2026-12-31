@@ -48,24 +48,6 @@ export declare const VerificationRecordSchema: import("mongoose").Schema<Verific
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    clientName?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
     notes?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
@@ -84,7 +66,70 @@ export declare const VerificationRecordSchema: import("mongoose").Schema<Verific
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
+    matterTitle?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    clientName?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    jurisdiction?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    expiresAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    revokedAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
     documentId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    documentName?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
         _id: Types.ObjectId;
@@ -111,25 +156,7 @@ export declare const VerificationRecordSchema: import("mongoose").Schema<Verific
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    documentName?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
     documentType?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    matterTitle?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
         _id: Types.ObjectId;
@@ -174,34 +201,7 @@ export declare const VerificationRecordSchema: import("mongoose").Schema<Verific
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    jurisdiction?: import("mongoose").SchemaDefinitionProperty<string | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
     issuedAt?: import("mongoose").SchemaDefinitionProperty<Date, VerificationRecord, Document<unknown, {}, VerificationRecord, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    expiresAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    revokedAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, VerificationRecord, Document<unknown, {}, VerificationRecord, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<VerificationRecord & Required<{
         _id: Types.ObjectId;

@@ -13,7 +13,11 @@ const mongoose_1 = require("@nestjs/mongoose");
 const message_schema_1 = require("./schemas/message.schema");
 const user_schema_1 = require("../users/schemas/user.schema");
 const matter_schema_1 = require("../matters/schemas/matter.schema");
+const client_schema_1 = require("../clients/schemas/client.schema");
+const auditlog_schema_1 = require("../audit/schemas/auditlog.schema");
+const event_schema_1 = require("../events/schemas/event.schema");
 const chat_gateway_1 = require("./chat.gateway");
+const email_service_1 = require("./email.service");
 let CommunicationsModule = class CommunicationsModule {
 };
 exports.CommunicationsModule = CommunicationsModule;
@@ -23,12 +27,15 @@ exports.CommunicationsModule = CommunicationsModule = __decorate([
             mongoose_1.MongooseModule.forFeature([
                 { name: message_schema_1.Message.name, schema: message_schema_1.MessageSchema },
                 { name: user_schema_1.User.name, schema: user_schema_1.UserSchema },
-                { name: matter_schema_1.Matter.name, schema: matter_schema_1.MatterSchema }
+                { name: matter_schema_1.Matter.name, schema: matter_schema_1.MatterSchema },
+                { name: client_schema_1.Client.name, schema: client_schema_1.ClientSchema },
+                { name: auditlog_schema_1.AuditLog.name, schema: auditlog_schema_1.AuditLogSchema },
+                { name: event_schema_1.Event.name, schema: event_schema_1.EventSchema },
             ])
         ],
-        providers: [chat_gateway_1.ChatGateway],
+        providers: [chat_gateway_1.ChatGateway, email_service_1.EmailService],
         controllers: [communications_controller_1.CommunicationsController],
-        exports: [mongoose_1.MongooseModule, chat_gateway_1.ChatGateway],
+        exports: [mongoose_1.MongooseModule, chat_gateway_1.ChatGateway, email_service_1.EmailService],
     })
 ], CommunicationsModule);
 //# sourceMappingURL=communications.module.js.map

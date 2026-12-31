@@ -8,15 +8,20 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
+const core_1 = require("@nestjs/core");
 const schedule_1 = require("@nestjs/schedule");
 const mongoose_1 = require("@nestjs/mongoose");
 const app_controller_1 = require("./app.controller");
 const app_service_1 = require("./app.service");
 const auth_module_1 = require("./auth/auth.module");
+const jwt_auth_guard_1 = require("./auth/jwt-auth.guard");
+const roles_guard_1 = require("./auth/roles.guard");
 const invoices_module_1 = require("./invoices/invoices.module");
 const users_module_1 = require("./users/users.module");
 const roles_module_1 = require("./roles/roles.module");
 const clients_module_1 = require("./clients/clients.module");
+const entities_module_1 = require("./entities/entities.module");
+const external_organisations_module_1 = require("./external-organisations/external-organisations.module");
 const matters_module_1 = require("./matters/matters.module");
 const documents_module_1 = require("./documents/documents.module");
 const document_versions_module_1 = require("./document-versions/document-versions.module");
@@ -33,13 +38,15 @@ exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            mongoose_1.MongooseModule.forRoot(process.env.MONGODB_UR || ""),
+            mongoose_1.MongooseModule.forRoot(process.env.MONGODB_UR || ''),
             schedule_1.ScheduleModule.forRoot(),
             auth_module_1.AuthModule,
             invoices_module_1.InvoicesModule,
             users_module_1.UsersModule,
             roles_module_1.RolesModule,
             clients_module_1.ClientsModule,
+            entities_module_1.EntitiesModule,
+            external_organisations_module_1.ExternalOrganisationsModule,
             matters_module_1.MattersModule,
             documents_module_1.DocumentsModule,
             document_versions_module_1.DocumentVersionsModule,
@@ -49,10 +56,20 @@ exports.AppModule = AppModule = __decorate([
             notifications_module_1.NotificationsModule,
             audit_module_1.AuditModule,
             verification_module_1.VerificationModule,
-            communications_module_1.CommunicationsModule
+            communications_module_1.CommunicationsModule,
         ],
         controllers: [app_controller_1.AppController],
-        providers: [app_service_1.AppService],
+        providers: [
+            app_service_1.AppService,
+            {
+                provide: core_1.APP_GUARD,
+                useClass: jwt_auth_guard_1.JwtAuthGuard,
+            },
+            {
+                provide: core_1.APP_GUARD,
+                useClass: roles_guard_1.RolesGuard,
+            },
+        ],
     })
 ], AppModule);
 //# sourceMappingURL=app.module.js.map

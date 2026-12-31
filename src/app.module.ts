@@ -1,13 +1,18 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { RolesGuard } from './auth/roles.guard';
 import { InvoicesModule } from './invoices/invoices.module';
 import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
 import { ClientsModule } from './clients/clients.module';
+import { EntitiesModule } from './entities/entities.module';
+import { ExternalOrganisationsModule } from './external-organisations/external-organisations.module';
 import { MattersModule } from './matters/matters.module';
 import { DocumentsModule } from './documents/documents.module';
 import { DocumentVersionsModule } from './document-versions/document-versions.module';
@@ -19,11 +24,10 @@ import { AuditModule } from './audit/audit.module';
 import { VerificationModule } from './verification/verification.module';
 import { CommunicationsModule } from './communications/communications.module';
 
-
 @Module({
   imports: [
     MongooseModule.forRoot(
-      process.env.MONGODB_UR || "",
+      process.env.MONGODB_UR || '',
     ),
     ScheduleModule.forRoot(),
     AuthModule,
@@ -31,6 +35,8 @@ import { CommunicationsModule } from './communications/communications.module';
     UsersModule,
     RolesModule,
     ClientsModule,
+    EntitiesModule,
+    ExternalOrganisationsModule,
     MattersModule,
     DocumentsModule,
     DocumentVersionsModule,
@@ -40,9 +46,19 @@ import { CommunicationsModule } from './communications/communications.module';
     NotificationsModule,
     AuditModule,
     VerificationModule,
-    CommunicationsModule
+    CommunicationsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+  ],
 })
-export class AppModule { }
+export class AppModule {}

@@ -71,7 +71,7 @@ export declare const NotificationSchema: import("mongoose").Schema<Notification,
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    entityType?: import("mongoose").SchemaDefinitionProperty<string | undefined, Notification, Document<unknown, {}, Notification, {
+    entityId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Notification, Document<unknown, {}, Notification, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Notification & Required<{
         _id: Types.ObjectId;
@@ -80,7 +80,7 @@ export declare const NotificationSchema: import("mongoose").Schema<Notification,
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    entityId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Notification, Document<unknown, {}, Notification, {
+    entityType?: import("mongoose").SchemaDefinitionProperty<string | undefined, Notification, Document<unknown, {}, Notification, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Notification & Required<{
         _id: Types.ObjectId;

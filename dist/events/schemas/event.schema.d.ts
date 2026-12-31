@@ -59,15 +59,6 @@ export declare const EventSchema: import("mongoose").Schema<Event, import("mongo
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Event, Document<unknown, {}, Event, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<Event & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
     createdBy?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Event, Document<unknown, {}, Event, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Event & Required<{
@@ -77,7 +68,7 @@ export declare const EventSchema: import("mongoose").Schema<Event, import("mongo
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    location?: import("mongoose").SchemaDefinitionProperty<string | undefined, Event, Document<unknown, {}, Event, {
+    matterId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Event, Document<unknown, {}, Event, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Event & Required<{
         _id: Types.ObjectId;
@@ -86,7 +77,16 @@ export declare const EventSchema: import("mongoose").Schema<Event, import("mongo
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    matterId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Event, Document<unknown, {}, Event, {
+    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Event, Document<unknown, {}, Event, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Event & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    location?: import("mongoose").SchemaDefinitionProperty<string | undefined, Event, Document<unknown, {}, Event, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Event & Required<{
         _id: Types.ObjectId;

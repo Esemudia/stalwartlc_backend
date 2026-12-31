@@ -20,6 +20,12 @@ export class Client extends Document {
   @Prop() passwordUpdatedAt?: Date;
   @Prop() resetPasswordTokenHash?: string;
   @Prop() resetPasswordExpiresAt?: Date;
+  @Prop({ default: false }) twoFactorEnabled: boolean;
+  @Prop({ default: 'email_otp' }) mfaMethod?: string;
+  @Prop() mfaOtpHash?: string;
+  @Prop() mfaOtpExpiresAt?: Date;
+  @Prop({ default: 1 }) tokenVersion: number;
+  @Prop() lastLoginAt?: Date;
   @Prop({ type: Types.ObjectId, ref: 'User' }) createdBy: Types.ObjectId;
 }
 

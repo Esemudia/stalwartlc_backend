@@ -17,17 +17,25 @@ const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
 const approval_schema_1 = require("./schemas/approval.schema");
+const workflow_approval_service_1 = require("./workflow-approval.service");
 let ApprovalsController = class ApprovalsController {
     model;
-    constructor(model) {
+    workflowApprovalService;
+    constructor(model, workflowApprovalService) {
         this.model = model;
+        this.workflowApprovalService = workflowApprovalService;
     }
-    async create(createDto) {
-        const created = new this.model(createDto);
-        return await created.save();
+    async create(createDto, req) {
+        return this.workflowApprovalService.submitApproval({
+            ...createDto,
+            requestedBy: createDto.requestedBy || req?.user?.userId,
+        });
     }
-    async findAll() {
-        return await this.model.find().exec();
+    async decide(id, body, req) {
+        return this.workflowApprovalService.decideApproval(id, req?.user?.userId, req?.user?.role, body.decision, body.decisionNotes);
+    }
+    async findAll(status, sourceType, entityId) {
+        return this.workflowApprovalService.listApprovals({ status, sourceType, entityId });
     }
     async findOne(id) {
         return await this.model.findById(id).exec();
@@ -43,14 +51,27 @@ exports.ApprovalsController = ApprovalsController;
 __decorate([
     (0, common_1.Post)(),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], ApprovalsController.prototype, "create", null);
 __decorate([
-    (0, common_1.Get)(),
+    (0, common_1.Post)(':id/decide'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", Promise)
+], ApprovalsController.prototype, "decide", null);
+__decorate([
+    (0, common_1.Get)(),
+    __param(0, (0, common_1.Query)('status')),
+    __param(1, (0, common_1.Query)('sourceType')),
+    __param(2, (0, common_1.Query)('entityId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", Promise)
 ], ApprovalsController.prototype, "findAll", null);
 __decorate([
@@ -78,6 +99,7 @@ __decorate([
 exports.ApprovalsController = ApprovalsController = __decorate([
     (0, common_1.Controller)('api/v1/approvals'),
     __param(0, (0, mongoose_1.InjectModel)(approval_schema_1.Approval.name)),
-    __metadata("design:paramtypes", [mongoose_2.Model])
+    __metadata("design:paramtypes", [mongoose_2.Model,
+        workflow_approval_service_1.WorkflowApprovalService])
 ], ApprovalsController);
 //# sourceMappingURL=approvals.controller.js.map

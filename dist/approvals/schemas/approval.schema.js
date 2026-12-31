@@ -14,35 +14,65 @@ const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
 let Approval = class Approval extends mongoose_2.Document {
     documentId;
+    entityId;
+    engagementId;
+    sourceType;
+    sourceId;
+    title;
     requestedBy;
     assignedReviewerId;
     status;
     comments;
+    decisionNotes;
     requestedAt;
     reviewedAt;
     reviewedBy;
 };
 exports.Approval = Approval;
 __decorate([
-    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'AppDocument', required: true }),
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'AppDocument' }),
     __metadata("design:type", mongoose_2.Types.ObjectId)
 ], Approval.prototype, "documentId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Entity' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Approval.prototype, "entityId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Matter' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Approval.prototype, "engagementId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'document' }),
+    __metadata("design:type", String)
+], Approval.prototype, "sourceType", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Approval.prototype, "sourceId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Approval.prototype, "title", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'User', required: true }),
     __metadata("design:type", mongoose_2.Types.ObjectId)
 ], Approval.prototype, "requestedBy", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'User', required: true }),
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'User' }),
     __metadata("design:type", mongoose_2.Types.ObjectId)
 ], Approval.prototype, "assignedReviewerId", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ default: 'pending' }),
+    (0, mongoose_1.Prop)({ default: 'pending', enum: ['pending', 'approved', 'rejected', 'cancelled'] }),
     __metadata("design:type", String)
 ], Approval.prototype, "status", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ type: [String] }),
+    (0, mongoose_1.Prop)({ type: [String], default: [] }),
     __metadata("design:type", Array)
 ], Approval.prototype, "comments", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Approval.prototype, "decisionNotes", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ default: Date.now }),
     __metadata("design:type", Date)

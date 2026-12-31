@@ -10,11 +10,13 @@ import {
     Headers,
     BadRequestException,
     NotFoundException,
+    ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Invoice, InvoiceDocument } from './schemas/invoice.schema';
+import { isAdminRole, isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
 
 @ApiTags('Invoices / Payments')
 @Controller('api/v1/invoices')
@@ -33,7 +35,11 @@ export class InvoicesController {
 
     @Post()
     @ApiOperation({ summary: 'Create an invoice (Admin/Lawyer only)' })
-    async create(@Body() createDto: any, @Headers('x-user-name') headerName?: string) {
+    async create(@Body() createDto: any, @Request() req: any, @Headers('x-user-name') headerName?: string) {
+        const role = normalizeRole(req?.user?.role);
+        if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+            throw new ForbiddenException('You do not have permission to create invoices.');
+        }
         const total = Number(createDto.amount) || 0;
         let amountPaid = Number(createDto.amountPaid) || 0;
         if (createDto.status === 'paid' && amountPaid === 0) {
@@ -76,10 +82,22 @@ export class InvoicesController {
     @Get()
     @ApiOperation({ summary: 'Get invoices (filtered by client if role is client)' })
     async findAll(@Request() req: any) {
-        const list =
-            req.user && req.user.role === 'client'
-                ? await this.invoiceModel.find({ clientId: req.user.userId }).sort({ createdAt: -1 }).exec()
-                : await this.invoiceModel.find().sort({ createdAt: -1 }).exec();
+        const authUser = req?.user;
+        const role = normalizeRole(authUser?.role);
+        if (isExternalRole(role)) {
+            return [];
+        }
+        let list: InvoiceDocument[];
+        if (isClientRole(role)) {
+            const cid = authUser?.clientId || authUser?.userId;
+            const candidates: any[] = [cid];
+            if (cid && Types.ObjectId.isValid(cid)) {
+                candidates.push(new Types.ObjectId(cid));
+            }
+            list = await this.invoiceModel.find({ clientId: { $in: candidates } }).sort({ createdAt: -1 }).exec();
+        } else {
+            list = await this.invoiceModel.find().sort({ createdAt: -1 }).exec();
+        }
 
         return list.map(doc => {
             const obj = doc.toObject();
@@ -95,9 +113,20 @@ export class InvoicesController {
 
     @Get(':id')
     @ApiOperation({ summary: 'Get invoice by ID' })
-    async findOne(@Param('id') id: string) {
+    async findOne(@Param('id') id: string, @Request() req: any) {
         const doc = await this.invoiceModel.findById(id).exec();
         if (!doc) return null;
+        const authUser = req?.user;
+        const role = normalizeRole(authUser?.role);
+        if (isExternalRole(role)) {
+            throw new ForbiddenException('External partners cannot view client invoices.');
+        }
+        if (isClientRole(role)) {
+            const cid = authUser?.clientId || authUser?.userId;
+            if (String(doc.clientId) !== String(cid)) {
+                throw new ForbiddenException('You can only view your own invoices.');
+            }
+        }
         const obj = doc.toObject();
         const { paid, outstanding } = this.normalizeInvoiceNumbers(obj);
         return {
@@ -110,7 +139,11 @@ export class InvoicesController {
 
     @Patch(':id')
     @ApiOperation({ summary: 'Update an invoice' })
-    async update(@Param('id') id: string, @Body() updateDto: any) {
+    async update(@Param('id') id: string, @Body() updateDto: any, @Request() req: any) {
+        const role = normalizeRole(req?.user?.role);
+        if (isClientRole(role) || isExternalRole(role) || role === 'auditor') {
+            throw new ForbiddenException('You do not have permission to update invoices.');
+        }
         const existing = await this.invoiceModel.findById(id).exec();
         if (!existing) {
             throw new NotFoundException('Invoice not found');
@@ -146,7 +179,10 @@ export class InvoicesController {
 
     @Delete(':id')
     @ApiOperation({ summary: 'Delete an invoice' })
-    async delete(@Param('id') id: string) {
+    async delete(@Param('id') id: string, @Request() req: any) {
+        if (!isAdminRole(req?.user?.role)) {
+            throw new ForbiddenException('Only administrators can delete invoices.');
+        }
         return this.invoiceModel.findByIdAndDelete(id).exec();
     }
 

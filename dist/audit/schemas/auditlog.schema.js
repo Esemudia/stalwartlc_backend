@@ -19,6 +19,10 @@ let AuditLog = class AuditLog extends mongoose_2.Document {
     entityId;
     matterId;
     clientId;
+    isCrossBorder;
+    recipientJurisdiction;
+    legalBasis;
+    severity;
     metadata;
     ipAddress;
     userAgent;
@@ -48,6 +52,22 @@ __decorate([
     (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Client' }),
     __metadata("design:type", mongoose_2.Types.ObjectId)
 ], AuditLog.prototype, "clientId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], AuditLog.prototype, "isCrossBorder", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], AuditLog.prototype, "recipientJurisdiction", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], AuditLog.prototype, "legalBasis", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'info' }),
+    __metadata("design:type", String)
+], AuditLog.prototype, "severity", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ type: Object }),
     __metadata("design:type", Object)

@@ -14,6 +14,7 @@ import {
     UseInterceptors,
     UploadedFile,
     Res,
+    Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectModel } from '@nestjs/mongoose';
@@ -29,6 +30,7 @@ import { AuditLog } from '../audit/schemas/auditlog.schema';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { Response } from 'express';
+import { isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
 
 const DOCUMENT_UPLOAD_OPTIONS = {
     storage: diskStorage({
@@ -477,7 +479,35 @@ export class DocumentsController {
     }
 
     @Get('serve/:filename')
-    serveFile(@Param('filename') filename: string, @Res() res: Response) {
+    async serveFile(@Param('filename') filename: string, @Req() req: any, @Res() res: Response) {
+        const authUser = req?.user;
+        const role = normalizeRole(authUser?.role);
+
+        if (isClientRole(role) || isExternalRole(role) || role === 'lawyer') {
+            const doc = await this.documentModel
+                .findOne({ fileUrl: { $regex: `${filename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$` } })
+                .exec();
+            if (doc && doc.matterId) {
+                const matter = await this.matterModel.findById(doc.matterId).exec();
+                if (isClientRole(role)) {
+                    const cid = authUser?.clientId || authUser?.userId;
+                    if (!matter || String(matter.clientId) !== String(cid) || matter.publicationState === 'internal_stalwart') {
+                        throw new ForbiddenException('Access denied: You are not permitted to download this document.');
+                    }
+                } else if (isExternalRole(role)) {
+                    const assigned = (authUser?.assignedMatterIds || []).map(String);
+                    if (!matter || !assigned.includes(String(matter._id)) || matter.publicationState === 'internal_stalwart') {
+                        throw new ForbiddenException('Access denied: Document is outside your assigned engagement scope.');
+                    }
+                } else if (role === 'lawyer') {
+                    const { identifiers } = await this.resolveLawyerAssignedMatters(authUser?.userId, authUser?.email);
+                    if (!identifiers.some(i => i.toString() === String(doc.matterId))) {
+                        throw new ForbiddenException('Access denied: Document is not on your assigned matters.');
+                    }
+                }
+            }
+        }
+
         const ext = extname(filename).toLowerCase();
         let contentType = 'application/octet-stream';
         if (ext === '.pdf') contentType = 'application/pdf';
@@ -888,15 +918,58 @@ export class DocumentsController {
 
     @Get()
     async findAll(
+        @Req() req: any,
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
         @Headers('x-user-name') headerName?: string,
     ) {
-        if (headerRole === 'lawyer') {
+        const authUser = req?.user;
+        const effectiveRole = normalizeRole(authUser?.role || headerRole);
+        const effectiveId = authUser?.userId || headerId;
+        const effectiveEmail = authUser?.email || headerEmail;
+
+        if (isClientRole(effectiveRole)) {
+            const cid = authUser?.clientId || authUser?.userId;
+            const candidates: any[] = [cid];
+            if (cid && Types.ObjectId.isValid(cid)) candidates.push(new Types.ObjectId(cid));
+            const clientMatters = await this.matterModel
+                .find({ clientId: { $in: candidates }, publicationState: { $ne: 'internal_stalwart' } })
+                .select('_id matterNumber')
+                .exec();
+            const matterKeys = clientMatters.flatMap(m => [m._id, String(m._id), m.matterNumber]).filter(Boolean);
+            return await this.documentModel
+                .find({
+                    $or: [
+                        { clientId: { $in: candidates } },
+                        ...(matterKeys.length > 0 ? [{ matterId: { $in: matterKeys } }] : []),
+                    ],
+                })
+                .sort({ createdAt: -1, filingdate: -1, _id: -1 })
+                .exec();
+        }
+
+        if (isExternalRole(effectiveRole)) {
+            const assignedIds = (authUser?.assignedMatterIds || [])
+                .filter((id: string) => Types.ObjectId.isValid(id))
+                .map((id: string) => new Types.ObjectId(id));
+            if (assignedIds.length === 0) return [];
+            const matterDocs = await this.matterModel
+                .find({ _id: { $in: assignedIds }, publicationState: { $in: ['joint_legal_team', 'client_published'] } })
+                .select('_id matterNumber')
+                .exec();
+            const keys = matterDocs.flatMap(m => [m._id, String(m._id), m.matterNumber]).filter(Boolean);
+            if (keys.length === 0) return [];
+            return await this.documentModel
+                .find({ matterId: { $in: keys } })
+                .sort({ createdAt: -1, filingdate: -1, _id: -1 })
+                .exec();
+        }
+
+        if (effectiveRole === 'lawyer') {
             const { identifiers } = await this.resolveLawyerAssignedMatters(
-                headerId,
-                headerEmail,
+                effectiveId,
+                effectiveEmail,
                 headerName,
             );
             if (identifiers.length === 0) {
@@ -918,6 +991,7 @@ export class DocumentsController {
     @Get(':id')
     async findOne(
         @Param('id') id: string,
+        @Req() req: any,
         @Headers('x-user-role') headerRole?: string,
         @Headers('x-user-id') headerId?: string,
         @Headers('x-user-email') headerEmail?: string,
@@ -927,10 +1001,31 @@ export class DocumentsController {
         if (!doc) {
             throw new NotFoundException(`Document ${id} not found`);
         }
-        if (headerRole === 'lawyer') {
+        const authUser = req?.user;
+        const effectiveRole = normalizeRole(authUser?.role || headerRole);
+        const effectiveId = authUser?.userId || headerId;
+        const effectiveEmail = authUser?.email || headerEmail;
+
+        if (isClientRole(effectiveRole)) {
+            const cid = authUser?.clientId || authUser?.userId;
+            const matter = doc.matterId ? await this.matterModel.findById(doc.matterId).exec() : null;
+            const matchesClient =
+                (doc.clientId && String(doc.clientId) === String(cid)) ||
+                (matter && String(matter.clientId) === String(cid) && matter.publicationState !== 'internal_stalwart');
+            if (!matchesClient) {
+                throw new ForbiddenException('Access denied: Document does not belong to your account.');
+            }
+        }
+        if (isExternalRole(effectiveRole)) {
+            const assigned = (authUser?.assignedMatterIds || []).map(String);
+            if (!doc.matterId || !assigned.includes(String(doc.matterId))) {
+                throw new ForbiddenException('Access denied: Document is outside your assigned engagement scope.');
+            }
+        }
+        if (effectiveRole === 'lawyer') {
             const { identifiers } = await this.resolveLawyerAssignedMatters(
-                headerId,
-                headerEmail,
+                effectiveId,
+                effectiveEmail,
                 headerName,
             );
             const docMatterId = doc.matterId?.toString();

@@ -9,6 +9,10 @@ export class AuditLog extends Document {
   @Prop({ type: Types.ObjectId }) entityId?: Types.ObjectId;
   @Prop({ type: Types.ObjectId, ref: 'Matter' }) matterId?: Types.ObjectId;
   @Prop({ type: Types.ObjectId, ref: 'Client' }) clientId?: Types.ObjectId;
+  @Prop({ default: false }) isCrossBorder?: boolean;
+  @Prop() recipientJurisdiction?: string;
+  @Prop() legalBasis?: string;
+  @Prop({ default: 'info' }) severity?: string;
   @Prop({ type: Object }) metadata?: any;
   @Prop() ipAddress?: string;
   @Prop() userAgent?: string;

@@ -12,6 +12,12 @@ const mongoose_1 = require("@nestjs/mongoose");
 const matter_schema_1 = require("./schemas/matter.schema");
 const matters_controller_1 = require("./matters.controller");
 const user_schema_1 = require("../users/schemas/user.schema");
+const client_schema_1 = require("../clients/schemas/client.schema");
+const document_schema_1 = require("../documents/schemas/document.schema");
+const invoice_schema_1 = require("../invoices/schemas/invoice.schema");
+const event_schema_1 = require("../events/schemas/event.schema");
+const message_schema_1 = require("../communications/schemas/message.schema");
+const auditlog_schema_1 = require("../audit/schemas/auditlog.schema");
 let MattersModule = class MattersModule {
 };
 exports.MattersModule = MattersModule;
@@ -20,7 +26,13 @@ exports.MattersModule = MattersModule = __decorate([
         imports: [
             mongoose_1.MongooseModule.forFeature([
                 { name: matter_schema_1.Matter.name, schema: matter_schema_1.MatterSchema },
-                { name: user_schema_1.User.name, schema: user_schema_1.UserSchema }
+                { name: user_schema_1.User.name, schema: user_schema_1.UserSchema },
+                { name: client_schema_1.Client.name, schema: client_schema_1.ClientSchema },
+                { name: document_schema_1.AppDocument.name, schema: document_schema_1.AppDocumentSchema },
+                { name: invoice_schema_1.Invoice.name, schema: invoice_schema_1.InvoiceSchema },
+                { name: event_schema_1.Event.name, schema: event_schema_1.EventSchema },
+                { name: message_schema_1.Message.name, schema: message_schema_1.MessageSchema },
+                { name: auditlog_schema_1.AuditLog.name, schema: auditlog_schema_1.AuditLogSchema },
             ])
         ],
         providers: [],

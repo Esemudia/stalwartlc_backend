@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MatterSchema = exports.Matter = exports.COURTS = void 0;
+exports.MatterSchema = exports.Matter = exports.NIGERIAN_STATES = exports.COURTS = void 0;
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
 exports.COURTS = [
@@ -18,14 +18,58 @@ exports.COURTS = [
     'Court of Appeal',
     'Supreme Court',
 ];
+exports.NIGERIAN_STATES = [
+    'Abia',
+    'Adamawa',
+    'Akwa Ibom',
+    'Anambra',
+    'Bauchi',
+    'Bayelsa',
+    'Benue',
+    'Borno',
+    'Cross River',
+    'Delta',
+    'Ebonyi',
+    'Edo',
+    'Ekiti',
+    'Enugu',
+    'FCT - Abuja',
+    'Gombe',
+    'Imo',
+    'Jigawa',
+    'Kaduna',
+    'Kano',
+    'Katsina',
+    'Kebbi',
+    'Kogi',
+    'Kwara',
+    'Lagos',
+    'Nasarawa',
+    'Niger',
+    'Ogun',
+    'Ondo',
+    'Osun',
+    'Oyo',
+    'Plateau',
+    'Rivers',
+    'Sokoto',
+    'Taraba',
+    'Yobe',
+    'Zamfara',
+];
 let Matter = class Matter extends mongoose_2.Document {
     matterNumber;
     title;
     clientId;
+    entityId;
+    engagementType;
+    publicationState;
+    externalOrganisationIds;
     description;
     matterType;
     suitNumber;
     courtName;
+    state;
     status;
     priority;
     assignedPartnerId;
@@ -34,6 +78,13 @@ let Matter = class Matter extends mongoose_2.Document {
     court;
     opposingParty;
     opposingCounsel;
+    opposingCounselDetails;
+    policeStation;
+    investigatingOfficer;
+    investigationRef;
+    transactionRef;
+    transactionValue;
+    counterparty;
     importantDates;
     openedAt;
     closedAt;
@@ -53,6 +104,25 @@ __decorate([
     __metadata("design:type", mongoose_2.Types.ObjectId)
 ], Matter.prototype, "clientId", void 0);
 __decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Entity' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Matter.prototype, "entityId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'Legal Matter' }),
+    __metadata("design:type", String)
+], Matter.prototype, "engagementType", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        default: 'client_published',
+        enum: ['internal_stalwart', 'joint_legal_team', 'client_published'],
+    }),
+    __metadata("design:type", String)
+], Matter.prototype, "publicationState", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [{ type: mongoose_2.Types.ObjectId, ref: 'ExternalOrganisation' }], default: [] }),
+    __metadata("design:type", Array)
+], Matter.prototype, "externalOrganisationIds", void 0);
+__decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], Matter.prototype, "description", void 0);
@@ -68,6 +138,10 @@ __decorate([
     (0, mongoose_1.Prop)({ enum: [...exports.COURTS, ''] }),
     __metadata("design:type", String)
 ], Matter.prototype, "courtName", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Matter.prototype, "state", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ default: 'active' }),
     __metadata("design:type", String)
@@ -100,6 +174,34 @@ __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], Matter.prototype, "opposingCounsel", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: Object }),
+    __metadata("design:type", Object)
+], Matter.prototype, "opposingCounselDetails", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Matter.prototype, "policeStation", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Matter.prototype, "investigatingOfficer", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Matter.prototype, "investigationRef", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Matter.prototype, "transactionRef", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Matter.prototype, "transactionValue", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Matter.prototype, "counterparty", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ type: Object }),
     __metadata("design:type", Object)

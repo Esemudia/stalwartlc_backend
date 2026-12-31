@@ -1,5 +1,5 @@
 import { Document as MongooseDoc, Types } from 'mongoose';
-export declare const DOCUMENT_CATEGORIES: readonly ["Court Processes", "Exhibits"];
+export declare const DOCUMENT_CATEGORIES: readonly ["Court Processes", "Exhibits", "Judgement", "Ruling", "Agreements", "Letter", "Petition", "Affidavit", "Court Pleadings", "Deed", "Will", "Trust", "Business Documents", "General Documents", "Others"];
 export type DocumentCategory = typeof DOCUMENT_CATEGORIES[number];
 export declare class AppDocument extends MongooseDoc {
     documentNumber: string;
@@ -72,7 +72,7 @@ export declare const AppDocumentSchema: import("mongoose").Schema<AppDocument, i
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    uploadedBy?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
+    matterId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
         _id: Types.ObjectId;
@@ -82,6 +82,24 @@ export declare const AppDocumentSchema: import("mongoose").Schema<AppDocument, i
         id: string;
     }>> | undefined;
     clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    category?: import("mongoose").SchemaDefinitionProperty<string | undefined, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    uploadedBy?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
         _id: Types.ObjectId;
@@ -100,24 +118,6 @@ export declare const AppDocumentSchema: import("mongoose").Schema<AppDocument, i
         id: string;
     }>> | undefined;
     originalFileName?: import("mongoose").SchemaDefinitionProperty<string, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    matterId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    category?: import("mongoose").SchemaDefinitionProperty<string | undefined, AppDocument, MongooseDoc<unknown, {}, AppDocument, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<AppDocument & Required<{
         _id: Types.ObjectId;

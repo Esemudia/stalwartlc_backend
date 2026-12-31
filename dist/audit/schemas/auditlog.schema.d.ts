@@ -6,6 +6,10 @@ export declare class AuditLog extends Document {
     entityId?: Types.ObjectId;
     matterId?: Types.ObjectId;
     clientId?: Types.ObjectId;
+    isCrossBorder?: boolean;
+    recipientJurisdiction?: string;
+    legalBasis?: string;
+    severity?: string;
     metadata?: any;
     ipAddress?: string;
     userAgent?: string;
@@ -28,15 +32,6 @@ export declare const AuditLogSchema: import("mongoose").Schema<AuditLog, import(
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, AuditLog, Document<unknown, {}, AuditLog, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
     matterId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, AuditLog, Document<unknown, {}, AuditLog, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
@@ -46,7 +41,7 @@ export declare const AuditLogSchema: import("mongoose").Schema<AuditLog, import(
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    entityType?: import("mongoose").SchemaDefinitionProperty<string | undefined, AuditLog, Document<unknown, {}, AuditLog, {
+    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, AuditLog, Document<unknown, {}, AuditLog, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
         _id: Types.ObjectId;
@@ -74,6 +69,51 @@ export declare const AuditLogSchema: import("mongoose").Schema<AuditLog, import(
         id: string;
     }>> | undefined;
     action?: import("mongoose").SchemaDefinitionProperty<string, AuditLog, Document<unknown, {}, AuditLog, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    entityType?: import("mongoose").SchemaDefinitionProperty<string | undefined, AuditLog, Document<unknown, {}, AuditLog, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    isCrossBorder?: import("mongoose").SchemaDefinitionProperty<boolean | undefined, AuditLog, Document<unknown, {}, AuditLog, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    recipientJurisdiction?: import("mongoose").SchemaDefinitionProperty<string | undefined, AuditLog, Document<unknown, {}, AuditLog, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    legalBasis?: import("mongoose").SchemaDefinitionProperty<string | undefined, AuditLog, Document<unknown, {}, AuditLog, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    severity?: import("mongoose").SchemaDefinitionProperty<string | undefined, AuditLog, Document<unknown, {}, AuditLog, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<AuditLog & Required<{
         _id: Types.ObjectId;

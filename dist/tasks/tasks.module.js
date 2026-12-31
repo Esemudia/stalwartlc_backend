@@ -11,13 +11,15 @@ const tasks_controller_1 = require("./tasks.controller");
 const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const task_schema_1 = require("./schemas/task.schema");
+const communications_module_1 = require("../communications/communications.module");
 let TasksModule = class TasksModule {
 };
 exports.TasksModule = TasksModule;
 exports.TasksModule = TasksModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            mongoose_1.MongooseModule.forFeature([{ name: task_schema_1.Task.name, schema: task_schema_1.TaskSchema }])
+            mongoose_1.MongooseModule.forFeature([{ name: task_schema_1.Task.name, schema: task_schema_1.TaskSchema }]),
+            communications_module_1.CommunicationsModule,
         ],
         providers: [],
         controllers: [tasks_controller_1.TasksController],

@@ -17,17 +17,35 @@ const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
 const notification_schema_1 = require("./schemas/notification.schema");
+const notification_service_1 = require("./notification.service");
+const request_context_1 = require("../auth/request-context");
 let NotificationsController = class NotificationsController {
     model;
-    constructor(model) {
+    notificationService;
+    constructor(model, notificationService) {
         this.model = model;
+        this.notificationService = notificationService;
     }
     async create(createDto) {
+        if (createDto.channels) {
+            return this.notificationService.dispatch(createDto);
+        }
         const created = new this.model(createDto);
         return await created.save();
     }
-    async findAll() {
-        return await this.model.find().exec();
+    async findAll(req) {
+        const authUser = req?.user;
+        if ((0, request_context_1.isAdminRole)(authUser?.role)) {
+            return await this.model.find().sort({ createdAt: -1 }).limit(200).exec();
+        }
+        if (authUser?.userId && mongoose_2.Types.ObjectId.isValid(authUser.userId)) {
+            return await this.model
+                .find({ recipientId: new mongoose_2.Types.ObjectId(authUser.userId) })
+                .sort({ createdAt: -1 })
+                .limit(100)
+                .exec();
+        }
+        return [];
     }
     async findOne(id) {
         return await this.model.findById(id).exec();
@@ -49,8 +67,9 @@ __decorate([
 ], NotificationsController.prototype, "create", null);
 __decorate([
     (0, common_1.Get)(),
+    __param(0, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], NotificationsController.prototype, "findAll", null);
 __decorate([
@@ -78,6 +97,7 @@ __decorate([
 exports.NotificationsController = NotificationsController = __decorate([
     (0, common_1.Controller)('api/v1/notifications'),
     __param(0, (0, mongoose_1.InjectModel)(notification_schema_1.Notification.name)),
-    __metadata("design:paramtypes", [mongoose_2.Model])
+    __metadata("design:paramtypes", [mongoose_2.Model,
+        notification_service_1.NotificationService])
 ], NotificationsController);
 //# sourceMappingURL=notifications.controller.js.map

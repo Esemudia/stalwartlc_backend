@@ -18,6 +18,16 @@ export class User extends Document {
   @Prop() avatarUrl?: string;
   @Prop() lastLoginAt?: Date;
   @Prop({ default: false }) twoFactorEnabled: boolean;
+  @Prop({ default: 'email_otp' }) mfaMethod?: string;
+  @Prop() mfaOtpHash?: string;
+  @Prop() mfaOtpExpiresAt?: Date;
+  @Prop() totpSecret?: string;
+  @Prop({ default: 1 }) tokenVersion: number;
+  @Prop({ type: Types.ObjectId, ref: 'ExternalOrganisation' }) organisationId?: Types.ObjectId;
+  @Prop({ type: [{ type: Types.ObjectId, ref: 'Matter' }], default: [] }) assignedMatterIds?: Types.ObjectId[];
+  @Prop({ type: [{ type: Types.ObjectId, ref: 'Entity' }], default: [] }) assignedEntityIds?: Types.ObjectId[];
+  @Prop() accessExpiresAt?: Date;
+  @Prop() offboardedAt?: Date;
   @Prop({ type: Object }) notificationPreferences?: Record<string, boolean>;
   @Prop({ type: Object }) firmSettings?: Record<string, any>;
 }

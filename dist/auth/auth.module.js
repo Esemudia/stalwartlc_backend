@@ -10,10 +10,15 @@ exports.AuthModule = void 0;
 const common_1 = require("@nestjs/common");
 const jwt_1 = require("@nestjs/jwt");
 const passport_1 = require("@nestjs/passport");
+const mongoose_1 = require("@nestjs/mongoose");
 const auth_service_1 = require("./auth.service");
 const auth_controller_1 = require("./auth.controller");
 const users_module_1 = require("../users/users.module");
+const communications_module_1 = require("../communications/communications.module");
 const jwt_strategy_1 = require("./jwt.strategy");
+const user_schema_1 = require("../users/schemas/user.schema");
+const client_schema_1 = require("../clients/schemas/client.schema");
+const jwt_config_1 = require("./jwt.config");
 let AuthModule = class AuthModule {
 };
 exports.AuthModule = AuthModule;
@@ -21,14 +26,20 @@ exports.AuthModule = AuthModule = __decorate([
     (0, common_1.Module)({
         imports: [
             users_module_1.UsersModule,
+            communications_module_1.CommunicationsModule,
             passport_1.PassportModule,
+            mongoose_1.MongooseModule.forFeature([
+                { name: user_schema_1.User.name, schema: user_schema_1.UserSchema },
+                { name: client_schema_1.Client.name, schema: client_schema_1.ClientSchema },
+            ]),
             jwt_1.JwtModule.register({
-                secret: 'super-secret-key-change-in-production',
+                secret: (0, jwt_config_1.getJwtSecret)(),
                 signOptions: { expiresIn: '1d' },
             }),
         ],
         providers: [auth_service_1.AuthService, jwt_strategy_1.JwtStrategy],
         controllers: [auth_controller_1.AuthController],
+        exports: [auth_service_1.AuthService, jwt_1.JwtModule],
     })
 ], AuthModule);
 //# sourceMappingURL=auth.module.js.map

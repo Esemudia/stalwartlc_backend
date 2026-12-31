@@ -2,14 +2,45 @@ import { Model, Types } from 'mongoose';
 import { Message } from './schemas/message.schema';
 import { User } from '../users/schemas/user.schema';
 import { Matter } from '../matters/schemas/matter.schema';
+import { Client } from '../clients/schemas/client.schema';
+import { AuditLog } from '../audit/schemas/auditlog.schema';
+import { Event } from '../events/schemas/event.schema';
 import { ChatGateway } from './chat.gateway';
+import { EmailService } from './email.service';
 import * as dns from 'dns';
 export declare class CommunicationsController {
     private readonly model;
     private readonly userModel;
     private readonly matterModel;
+    private readonly clientModel;
+    private readonly auditLogModel;
+    private readonly eventModel;
     private readonly chatGateway;
-    constructor(model: Model<Message>, userModel: Model<User>, matterModel: Model<Matter>, chatGateway: ChatGateway);
+    private readonly emailService;
+    constructor(model: Model<Message>, userModel: Model<User>, matterModel: Model<Matter>, clientModel: Model<Client>, auditLogModel: Model<AuditLog>, eventModel: Model<Event>, chatGateway: ChatGateway, emailService: EmailService);
+    private isAdminRole;
+    getEmailStatus(): {
+        configured: boolean;
+        provider: "smtp";
+        host: string;
+        port: number;
+        from: string;
+        hint?: undefined;
+    } | {
+        configured: boolean;
+        provider: "resend";
+        from: string;
+        host?: undefined;
+        port?: undefined;
+        hint?: undefined;
+    } | {
+        configured: boolean;
+        provider: "none";
+        from: string;
+        hint: string;
+        host?: undefined;
+        port?: undefined;
+    };
     getServerConfig(): Promise<{
         domain: string;
         status: string;
@@ -105,7 +136,47 @@ export declare class CommunicationsController {
     } | {
         error: string;
     }>;
-    sendEmail(body: any): Promise<import("mongoose").Document<unknown, {}, Message, {}, import("mongoose").DefaultSchemaOptions> & Message & Required<{
+    sendClientUpdate(body: any, headerRole?: string, headerId?: string, headerEmail?: string, headerName?: string): Promise<{
+        message: string;
+        totalClients: number;
+        messagesSaved: number;
+        emailsSent: number;
+        emailsFailed: number;
+        calendarEventsCreated: number;
+        smtpConfigured: boolean;
+        emailProvider: "smtp" | "resend" | "none";
+        emailConfigHint: any;
+        results: any[];
+    }>;
+    sendEmail(body: any, headerRole?: string, headerName?: string, headerEmail?: string): Promise<import("mongoose").Document<unknown, {}, Message, {}, import("mongoose").DefaultSchemaOptions> & Message & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    } & {
+        id: string;
+    }>;
+    submitClientInstruction(body: any): Promise<{
+        message: string;
+        instruction: import("mongoose").Document<unknown, {}, Message, {}, import("mongoose").DefaultSchemaOptions> & Message & Required<{
+            _id: Types.ObjectId;
+        }> & {
+            __v: number;
+        } & {
+            id: string;
+        };
+    }>;
+    listClientInstructions(matterId?: string, clientId?: string, requestStatus?: string): Promise<(import("mongoose").Document<unknown, {}, Message, {}, import("mongoose").DefaultSchemaOptions> & Message & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    } & {
+        id: string;
+    })[]>;
+    updateClientInstructionStatus(id: string, body: {
+        requestStatus?: string;
+        adminResponse?: string;
+        respondedBy?: string;
+    }, headerRole?: string, headerName?: string): Promise<import("mongoose").Document<unknown, {}, Message, {}, import("mongoose").DefaultSchemaOptions> & Message & Required<{
         _id: Types.ObjectId;
     }> & {
         __v: number;

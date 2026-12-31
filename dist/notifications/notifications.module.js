@@ -7,21 +7,24 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NotificationsModule = void 0;
-const notifications_controller_1 = require("./notifications.controller");
 const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const notification_schema_1 = require("./schemas/notification.schema");
+const notifications_controller_1 = require("./notifications.controller");
+const notification_service_1 = require("./notification.service");
+const communications_module_1 = require("../communications/communications.module");
 let NotificationsModule = class NotificationsModule {
 };
 exports.NotificationsModule = NotificationsModule;
 exports.NotificationsModule = NotificationsModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            mongoose_1.MongooseModule.forFeature([{ name: notification_schema_1.Notification.name, schema: notification_schema_1.NotificationSchema }])
+            mongoose_1.MongooseModule.forFeature([{ name: notification_schema_1.Notification.name, schema: notification_schema_1.NotificationSchema }]),
+            communications_module_1.CommunicationsModule,
         ],
-        providers: [],
+        providers: [notification_service_1.NotificationService],
         controllers: [notifications_controller_1.NotificationsController],
-        exports: [mongoose_1.MongooseModule],
+        exports: [mongoose_1.MongooseModule, notification_service_1.NotificationService],
     })
 ], NotificationsModule);
 //# sourceMappingURL=notifications.module.js.map

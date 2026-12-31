@@ -12,7 +12,23 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppDocumentSchema = exports.AppDocument = exports.DOCUMENT_CATEGORIES = void 0;
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
-exports.DOCUMENT_CATEGORIES = ['Court Processes', 'Exhibits'];
+exports.DOCUMENT_CATEGORIES = [
+    'Court Processes',
+    'Exhibits',
+    'Judgement',
+    'Ruling',
+    'Agreements',
+    'Letter',
+    'Petition',
+    'Affidavit',
+    'Court Pleadings',
+    'Deed',
+    'Will',
+    'Trust',
+    'Business Documents',
+    'General Documents',
+    'Others',
+];
 let AppDocument = class AppDocument extends mongoose_2.Document {
     documentNumber;
     name;
@@ -52,7 +68,22 @@ __decorate([
     __metadata("design:type", mongoose_2.Types.ObjectId)
 ], AppDocument.prototype, "matterId", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ default: 'Court Processes', enum: ['Court Processes', 'Exhibits', 'court_processes', 'exhibits', 'court_process', 'exhibit', 'pleading', 'evidence', 'brief', 'contract', 'correspondence', 'other'] }),
+    (0, mongoose_1.Prop)({
+        default: 'Court Processes',
+        enum: [
+            ...exports.DOCUMENT_CATEGORIES,
+            'court_processes',
+            'exhibits',
+            'court_process',
+            'exhibit',
+            'pleading',
+            'evidence',
+            'brief',
+            'contract',
+            'correspondence',
+            'other',
+        ],
+    }),
     __metadata("design:type", String)
 ], AppDocument.prototype, "category", void 0);
 __decorate([

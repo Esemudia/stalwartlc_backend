@@ -55,6 +55,15 @@ export class Matter extends Document {
   @Prop({ required: true, unique: true }) matterNumber: string;
   @Prop({ required: true }) title: string;
   @Prop({ type: Types.ObjectId, ref: 'Client', required: true }) clientId: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'Entity' }) entityId?: Types.ObjectId;
+  @Prop({ default: 'Legal Matter' }) engagementType?: string;
+  @Prop({
+    default: 'client_published',
+    enum: ['internal_stalwart', 'joint_legal_team', 'client_published'],
+  })
+  publicationState?: string;
+  @Prop({ type: [{ type: Types.ObjectId, ref: 'ExternalOrganisation' }], default: [] })
+  externalOrganisationIds?: Types.ObjectId[];
   @Prop() description?: string;
   @Prop({ default: 'Litigation' }) matterType?: string;
   @Prop() suitNumber?: string;

@@ -22,7 +22,15 @@ let DocumentVersionsController = class DocumentVersionsController {
     constructor(model) {
         this.model = model;
     }
-    async create(createDto) {
+    assertAdmin(role) {
+        const normalized = (role || '').toLowerCase().trim();
+        const isAdmin = ['super_admin', 'superadmin', 'admin', 'managing_partner', 'exec_secretary'].includes(normalized);
+        if (!isAdmin) {
+            throw new common_1.ForbiddenException('Direct alterations to document versions are disabled. Submit a document alteration request for admin approval.');
+        }
+    }
+    async create(createDto, headerRole) {
+        this.assertAdmin(headerRole);
         const created = new this.model(createDto);
         return await created.save();
     }
@@ -32,10 +40,12 @@ let DocumentVersionsController = class DocumentVersionsController {
     async findOne(id) {
         return await this.model.findById(id).exec();
     }
-    async update(id, updateDto) {
+    async update(id, updateDto, headerRole) {
+        this.assertAdmin(headerRole);
         return await this.model.findByIdAndUpdate(id, updateDto, { new: true }).exec();
     }
-    async remove(id) {
+    async remove(id, headerRole) {
+        this.assertAdmin(headerRole);
         return await this.model.findByIdAndDelete(id).exec();
     }
 };
@@ -43,8 +53,9 @@ exports.DocumentVersionsController = DocumentVersionsController;
 __decorate([
     (0, common_1.Post)(),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Headers)('x-user-role')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], DocumentVersionsController.prototype, "create", null);
 __decorate([
@@ -64,15 +75,17 @@ __decorate([
     (0, common_1.Patch)(':id'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Headers)('x-user-role')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:paramtypes", [String, Object, String]),
     __metadata("design:returntype", Promise)
 ], DocumentVersionsController.prototype, "update", null);
 __decorate([
     (0, common_1.Delete)(':id'),
     __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Headers)('x-user-role')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], DocumentVersionsController.prototype, "remove", null);
 exports.DocumentVersionsController = DocumentVersionsController = __decorate([

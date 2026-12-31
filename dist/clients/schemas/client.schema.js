@@ -26,6 +26,16 @@ let Client = class Client extends mongoose_2.Document {
     assignedLawyers;
     status;
     notes;
+    passwordHash;
+    passwordUpdatedAt;
+    resetPasswordTokenHash;
+    resetPasswordExpiresAt;
+    twoFactorEnabled;
+    mfaMethod;
+    mfaOtpHash;
+    mfaOtpExpiresAt;
+    tokenVersion;
+    lastLoginAt;
     createdBy;
 };
 exports.Client = Client;
@@ -81,6 +91,46 @@ __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], Client.prototype, "notes", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Client.prototype, "passwordHash", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], Client.prototype, "passwordUpdatedAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Client.prototype, "resetPasswordTokenHash", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], Client.prototype, "resetPasswordExpiresAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], Client.prototype, "twoFactorEnabled", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'email_otp' }),
+    __metadata("design:type", String)
+], Client.prototype, "mfaMethod", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Client.prototype, "mfaOtpHash", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], Client.prototype, "mfaOtpExpiresAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 1 }),
+    __metadata("design:type", Number)
+], Client.prototype, "tokenVersion", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], Client.prototype, "lastLoginAt", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'User' }),
     __metadata("design:type", mongoose_2.Types.ObjectId)

@@ -11,13 +11,17 @@ const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const client_schema_1 = require("./schemas/client.schema");
 const clients_controller_1 = require("./clients.controller");
+const communications_module_1 = require("../communications/communications.module");
+const auth_module_1 = require("../auth/auth.module");
 let ClientsModule = class ClientsModule {
 };
 exports.ClientsModule = ClientsModule;
 exports.ClientsModule = ClientsModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            mongoose_1.MongooseModule.forFeature([{ name: client_schema_1.Client.name, schema: client_schema_1.ClientSchema }])
+            mongoose_1.MongooseModule.forFeature([{ name: client_schema_1.Client.name, schema: client_schema_1.ClientSchema }]),
+            communications_module_1.CommunicationsModule,
+            auth_module_1.AuthModule,
         ],
         providers: [],
         controllers: [clients_controller_1.ClientsController],

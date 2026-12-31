@@ -20,6 +20,9 @@ let Invoice = class Invoice {
     clientId;
     caseId;
     amount;
+    amountPaid;
+    outstandingBalance;
+    payments;
     status;
     issuedDate;
     dueDate;
@@ -47,8 +50,23 @@ __decorate([
     __metadata("design:type", Number)
 ], Invoice.prototype, "amount", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ enum: ['paid', 'pending', 'overdue'] }),
-    (0, mongoose_1.Prop)({ required: true, default: 'pending', enum: ['paid', 'pending', 'overdue'] }),
+    (0, swagger_1.ApiProperty)(),
+    (0, mongoose_1.Prop)({ default: 0 }),
+    __metadata("design:type", Number)
+], Invoice.prototype, "amountPaid", void 0);
+__decorate([
+    (0, swagger_1.ApiProperty)(),
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Number)
+], Invoice.prototype, "outstandingBalance", void 0);
+__decorate([
+    (0, swagger_1.ApiProperty)({ type: [Object] }),
+    (0, mongoose_1.Prop)({ type: [Object], default: [] }),
+    __metadata("design:type", Array)
+], Invoice.prototype, "payments", void 0);
+__decorate([
+    (0, swagger_1.ApiProperty)({ enum: ['paid', 'partial', 'pending', 'overdue'] }),
+    (0, mongoose_1.Prop)({ required: true, default: 'pending', enum: ['paid', 'partial', 'pending', 'overdue'] }),
     __metadata("design:type", String)
 ], Invoice.prototype, "status", void 0);
 __decorate([

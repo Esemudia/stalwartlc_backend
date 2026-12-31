@@ -28,6 +28,16 @@ let User = class User extends mongoose_2.Document {
     avatarUrl;
     lastLoginAt;
     twoFactorEnabled;
+    mfaMethod;
+    mfaOtpHash;
+    mfaOtpExpiresAt;
+    totpSecret;
+    tokenVersion;
+    organisationId;
+    assignedMatterIds;
+    assignedEntityIds;
+    accessExpiresAt;
+    offboardedAt;
     notificationPreferences;
     firmSettings;
 };
@@ -92,6 +102,46 @@ __decorate([
     (0, mongoose_1.Prop)({ default: false }),
     __metadata("design:type", Boolean)
 ], User.prototype, "twoFactorEnabled", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'email_otp' }),
+    __metadata("design:type", String)
+], User.prototype, "mfaMethod", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], User.prototype, "mfaOtpHash", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], User.prototype, "mfaOtpExpiresAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], User.prototype, "totpSecret", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 1 }),
+    __metadata("design:type", Number)
+], User.prototype, "tokenVersion", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'ExternalOrganisation' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], User.prototype, "organisationId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [{ type: mongoose_2.Types.ObjectId, ref: 'Matter' }], default: [] }),
+    __metadata("design:type", Array)
+], User.prototype, "assignedMatterIds", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [{ type: mongoose_2.Types.ObjectId, ref: 'Entity' }], default: [] }),
+    __metadata("design:type", Array)
+], User.prototype, "assignedEntityIds", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], User.prototype, "accessExpiresAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], User.prototype, "offboardedAt", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ type: Object }),
     __metadata("design:type", Object)

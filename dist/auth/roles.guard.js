@@ -12,12 +12,38 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.RolesGuard = void 0;
 const common_1 = require("@nestjs/common");
 const core_1 = require("@nestjs/core");
+const roles_decorator_1 = require("./roles.decorator");
+const public_decorator_1 = require("./public.decorator");
+const request_context_1 = require("./request-context");
 let RolesGuard = class RolesGuard {
     reflector;
     constructor(reflector) {
         this.reflector = reflector;
     }
-    canActivate(_context) {
+    canActivate(context) {
+        const isPublic = this.reflector.getAllAndOverride(public_decorator_1.IS_PUBLIC_KEY, [
+            context.getHandler(),
+            context.getClass(),
+        ]);
+        if (isPublic) {
+            return true;
+        }
+        const requiredRoles = this.reflector.getAllAndOverride(roles_decorator_1.ROLES_KEY, [
+            context.getHandler(),
+            context.getClass(),
+        ]);
+        if (!requiredRoles || requiredRoles.length === 0) {
+            return true;
+        }
+        const request = context.switchToHttp().getRequest();
+        const userRole = (0, request_context_1.normalizeRole)(request.user?.role);
+        if (!userRole) {
+            throw new common_1.ForbiddenException('Missing role context.');
+        }
+        const allowed = requiredRoles.map((r) => (0, request_context_1.normalizeRole)(r));
+        if (!allowed.includes(userRole)) {
+            throw new common_1.ForbiddenException('You do not have permission to perform this action.');
+        }
         return true;
     }
 };

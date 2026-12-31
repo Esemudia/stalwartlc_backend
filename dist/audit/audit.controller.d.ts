@@ -1,38 +1,32 @@
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { AuditLog } from './schemas/auditlog.schema';
 export declare class AuditController {
     private readonly model;
     constructor(model: Model<AuditLog>);
-    create(createDto: any): Promise<import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    create(createDto: any, req: any): Promise<import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     } & {
         id: string;
     }>;
-    findAll(): Promise<(import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    findAll(req: any, crossBorderOnly?: string, limit?: string): Promise<(import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     } & {
         id: string;
     })[]>;
-    findOne(id: string): Promise<(import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    findOne(id: string, req: any): Promise<(import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     } & {
         id: string;
     }) | null>;
-    update(id: string, updateDto: any): Promise<(import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
-        _id: import("mongoose").Types.ObjectId;
-    }> & {
-        __v: number;
-    } & {
-        id: string;
-    }) | null>;
-    remove(id: string): Promise<(import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    update(_id: string, _updateDto: any): Promise<void>;
+    remove(id: string, req: any): Promise<(import("mongoose").Document<unknown, {}, AuditLog, {}, import("mongoose").DefaultSchemaOptions> & AuditLog & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     } & {

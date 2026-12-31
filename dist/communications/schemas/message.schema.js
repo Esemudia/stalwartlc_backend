@@ -22,6 +22,17 @@ let Message = class Message extends mongoose_2.Document {
     bcc;
     body;
     message;
+    nextStep;
+    followUpDate;
+    followUpTime;
+    followUpLocation;
+    followUpEventId;
+    requestType;
+    priority;
+    requestStatus;
+    adminResponse;
+    respondedBy;
+    respondedAt;
     direction;
     status;
     matterId;
@@ -38,6 +49,11 @@ let Message = class Message extends mongoose_2.Document {
     messageId;
     threadId;
     channel;
+    category;
+    deliveryChannels;
+    emailStatus;
+    emailProvider;
+    emailError;
     senderAvatar;
     senderRole;
     sentAt;
@@ -82,6 +98,50 @@ __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], Message.prototype, "message", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "nextStep", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], Message.prototype, "followUpDate", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "followUpTime", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "followUpLocation", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.Types.ObjectId, ref: 'Event' }),
+    __metadata("design:type", mongoose_2.Types.ObjectId)
+], Message.prototype, "followUpEventId", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "requestType", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "priority", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "requestStatus", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "adminResponse", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "respondedBy", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", Date)
+], Message.prototype, "respondedAt", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ default: 'inbound' }),
     __metadata("design:type", String)
@@ -146,6 +206,26 @@ __decorate([
     (0, mongoose_1.Prop)({ default: 'email' }),
     __metadata("design:type", String)
 ], Message.prototype, "channel", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'general' }),
+    __metadata("design:type", String)
+], Message.prototype, "category", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [String], default: [] }),
+    __metadata("design:type", Array)
+], Message.prototype, "deliveryChannels", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 'not_configured' }),
+    __metadata("design:type", String)
+], Message.prototype, "emailStatus", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "emailProvider", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Message.prototype, "emailError", void 0);
 __decorate([
     (0, mongoose_1.Prop)(),
     __metadata("design:type", String)

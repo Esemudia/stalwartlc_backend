@@ -27,6 +27,16 @@ export declare class Client extends Document {
     assignedLawyers: Types.ObjectId[];
     status: string;
     notes?: string;
+    passwordHash?: string;
+    passwordUpdatedAt?: Date;
+    resetPasswordTokenHash?: string;
+    resetPasswordExpiresAt?: Date;
+    twoFactorEnabled: boolean;
+    mfaMethod?: string;
+    mfaOtpHash?: string;
+    mfaOtpExpiresAt?: Date;
+    tokenVersion: number;
+    lastLoginAt?: Date;
     createdBy: Types.ObjectId;
 }
 export declare const ClientSchema: import("mongoose").Schema<Client, import("mongoose").Model<Client, any, any, any, any, any, Client>, {}, {}, {}, {}, import("mongoose").DefaultSchemaOptions, Client, Document<unknown, {}, Client, {
@@ -92,7 +102,70 @@ export declare const ClientSchema: import("mongoose").Schema<Client, import("mon
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
+    passwordHash?: import("mongoose").SchemaDefinitionProperty<string | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
     status?: import("mongoose").SchemaDefinitionProperty<string, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    lastLoginAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    twoFactorEnabled?: import("mongoose").SchemaDefinitionProperty<boolean, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    mfaMethod?: import("mongoose").SchemaDefinitionProperty<string | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    mfaOtpHash?: import("mongoose").SchemaDefinitionProperty<string | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    mfaOtpExpiresAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    tokenVersion?: import("mongoose").SchemaDefinitionProperty<number, Client, Document<unknown, {}, Client, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
         _id: Types.ObjectId;
@@ -170,6 +243,33 @@ export declare const ClientSchema: import("mongoose").Schema<Client, import("mon
         id: string;
     }>> | undefined;
     notes?: import("mongoose").SchemaDefinitionProperty<string | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    passwordUpdatedAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    resetPasswordTokenHash?: import("mongoose").SchemaDefinitionProperty<string | undefined, Client, Document<unknown, {}, Client, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    resetPasswordExpiresAt?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Client, Document<unknown, {}, Client, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Client & Required<{
         _id: Types.ObjectId;

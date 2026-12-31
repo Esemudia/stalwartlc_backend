@@ -9,14 +9,19 @@ import {
     UnauthorizedException,
     BadRequestException,
     NotFoundException,
+    ForbiddenException,
+    Req,
     Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { Client } from './schemas/client.schema';
 import { EmailService } from '../communications/email.service';
+import { AuthService } from '../auth/auth.service';
+import { Public } from '../auth/public.decorator';
+import { isAdminRole as checkAdminRole, isClientRole, isExternalRole, normalizeRole } from '../auth/request-context';
 
 @Controller('api/v1/clients')
 export class ClientsController {
@@ -25,6 +30,7 @@ export class ClientsController {
     constructor(
         @InjectModel(Client.name) private clientModel: Model<Client>,
         private readonly emailService: EmailService,
+        private readonly authService: AuthService,
     ) { }
 
     private sanitizeClient(doc: any) {
@@ -75,7 +81,11 @@ export class ClientsController {
     }
 
     @Post()
-    async create(@Body() createClientDto: any) {
+    async create(@Body() createClientDto: any, @Req() req: any) {
+        const userRole = normalizeRole(req?.user?.role);
+        if (isClientRole(userRole) || isExternalRole(userRole) || userRole === 'auditor') {
+            throw new ForbiddenException('You do not have permission to register clients.');
+        }
         const payload = { ...createClientDto };
         if (payload.email) {
             payload.email = String(payload.email).trim().toLowerCase();
@@ -89,17 +99,30 @@ export class ClientsController {
             payload.passwordUpdatedAt = new Date();
             delete payload.password;
         }
+        if (req?.user?.userId && Types.ObjectId.isValid(req.user.userId)) {
+            payload.createdBy = new Types.ObjectId(req.user.userId);
+        }
         const createdClient = new this.clientModel(payload);
         const saved = await createdClient.save();
         return this.sanitizeClient(saved);
     }
 
     @Get()
-    async findAll() {
+    async findAll(@Req() req: any) {
+        const authUser = req?.user;
+        const role = normalizeRole(authUser?.role);
+        if (isExternalRole(role)) {
+            return [];
+        }
+        if (isClientRole(role) && authUser?.clientId) {
+            const own = await this.clientModel.findById(authUser.clientId).exec();
+            return own ? [this.sanitizeClient(own)] : [];
+        }
         const clients = await this.clientModel.find().exec();
         return clients.map(c => this.sanitizeClient(c));
     }
 
+    @Public()
     @Post('login')
     async loginClient(
         @Body() credentials: { email: string; password?: string; clientNumber?: string },
@@ -128,9 +151,15 @@ export class ClientsController {
             }
         }
 
-        return this.sanitizeClient(client);
+        if (client.twoFactorEnabled) {
+            return this.authService.issueClientMfaChallenge(client);
+        }
+
+        const access_token = await this.authService.issueClientToken(client);
+        return { ...this.sanitizeClient(client), access_token };
     }
 
+    @Public()
     @Post('forgot-password')
     async forgotPassword(@Body() body: { email?: string }) {
         const email = (body?.email || '').trim();
@@ -188,6 +217,7 @@ export class ClientsController {
         };
     }
 
+    @Public()
     @Post('reset-password')
     async resetPassword(
         @Body() body: { email?: string; code?: string; newPassword?: string },
@@ -244,7 +274,13 @@ export class ClientsController {
         @Param('id') id: string,
         @Body() body: { currentPassword?: string; newPassword?: string },
         @Headers('x-user-role') headerRole?: string,
+        @Req() req?: any,
     ) {
+        const authUser = req?.user;
+        const callerRole = normalizeRole(authUser?.role || headerRole);
+        if (isClientRole(callerRole) && authUser?.clientId && authUser.clientId !== id) {
+            throw new ForbiddenException('You can only change your own password.');
+        }
         const newPassword = (body?.newPassword || '').toString();
         if (!newPassword || newPassword.length < 6) {
             throw new BadRequestException('New password must be at least 6 characters long.');
@@ -255,7 +291,7 @@ export class ClientsController {
             throw new NotFoundException('Client account not found.');
         }
 
-        if (!this.isAdminRole(headerRole)) {
+        if (!checkAdminRole(callerRole)) {
             const currentSecret = (body?.currentPassword || '').trim();
             if (!currentSecret) {
                 throw new BadRequestException(
@@ -292,13 +328,29 @@ export class ClientsController {
     }
 
     @Get(':id')
-    async findOne(@Param('id') id: string) {
+    async findOne(@Param('id') id: string, @Req() req: any) {
+        const authUser = req?.user;
+        const role = normalizeRole(authUser?.role);
+        if (isExternalRole(role)) {
+            throw new ForbiddenException('External partners cannot access client directory records.');
+        }
+        if (isClientRole(role) && authUser?.clientId && authUser.clientId !== id) {
+            throw new ForbiddenException('You can only view your own client profile.');
+        }
         const client = await this.clientModel.findById(id).exec();
         return this.sanitizeClient(client);
     }
 
     @Patch(':id')
-    async update(@Param('id') id: string, @Body() updateClientDto: any) {
+    async update(@Param('id') id: string, @Body() updateClientDto: any, @Req() req: any) {
+        const authUser = req?.user;
+        const role = normalizeRole(authUser?.role);
+        if (isExternalRole(role) || role === 'auditor') {
+            throw new ForbiddenException('You do not have permission to modify client profiles.');
+        }
+        if (isClientRole(role) && authUser?.clientId && authUser.clientId !== id) {
+            throw new ForbiddenException('You can only update your own client profile.');
+        }
         const payload = { ...updateClientDto };
         delete payload.passwordHash;
         delete payload.resetPasswordTokenHash;
@@ -315,7 +367,11 @@ export class ClientsController {
     }
 
     @Post(':id/archive')
-    async archive(@Param('id') id: string) {
+    async archive(@Param('id') id: string, @Req() req: any) {
+        const role = normalizeRole(req?.user?.role);
+        if (!checkAdminRole(role)) {
+            throw new ForbiddenException('Only administrators can archive clients.');
+        }
         const updated = await this.clientModel
             .findByIdAndUpdate(id, { status: 'archived' }, { new: true })
             .exec();

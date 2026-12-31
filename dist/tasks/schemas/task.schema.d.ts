@@ -63,24 +63,6 @@ export declare const TaskSchema: import("mongoose").Schema<Task, import("mongoos
     }, "id"> & import("mongoose").HydratedDocumentOverrides<{
         id: string;
     }>> | undefined;
-    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Task, Document<unknown, {}, Task, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<Task & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
-    dueDate?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Task, Document<unknown, {}, Task, {
-        id: string;
-    }, import("mongoose").DefaultSchemaOptions> & Omit<Task & Required<{
-        _id: Types.ObjectId;
-    }> & {
-        __v: number;
-    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
-        id: string;
-    }>> | undefined;
     createdBy?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Task, Document<unknown, {}, Task, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Task & Required<{
@@ -100,6 +82,24 @@ export declare const TaskSchema: import("mongoose").Schema<Task, import("mongoos
         id: string;
     }>> | undefined;
     matterId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Task, Document<unknown, {}, Task, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Task & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    clientId?: import("mongoose").SchemaDefinitionProperty<Types.ObjectId | undefined, Task, Document<unknown, {}, Task, {
+        id: string;
+    }, import("mongoose").DefaultSchemaOptions> & Omit<Task & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }, "id"> & import("mongoose").HydratedDocumentOverrides<{
+        id: string;
+    }>> | undefined;
+    dueDate?: import("mongoose").SchemaDefinitionProperty<Date | undefined, Task, Document<unknown, {}, Task, {
         id: string;
     }, import("mongoose").DefaultSchemaOptions> & Omit<Task & Required<{
         _id: Types.ObjectId;

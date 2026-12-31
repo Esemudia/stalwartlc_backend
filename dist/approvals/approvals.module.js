@@ -7,21 +7,22 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ApprovalsModule = void 0;
-const approvals_controller_1 = require("./approvals.controller");
 const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const approval_schema_1 = require("./schemas/approval.schema");
+const approvals_controller_1 = require("./approvals.controller");
+const workflow_approval_service_1 = require("./workflow-approval.service");
 let ApprovalsModule = class ApprovalsModule {
 };
 exports.ApprovalsModule = ApprovalsModule;
 exports.ApprovalsModule = ApprovalsModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            mongoose_1.MongooseModule.forFeature([{ name: approval_schema_1.Approval.name, schema: approval_schema_1.ApprovalSchema }])
+            mongoose_1.MongooseModule.forFeature([{ name: approval_schema_1.Approval.name, schema: approval_schema_1.ApprovalSchema }]),
         ],
-        providers: [],
+        providers: [workflow_approval_service_1.WorkflowApprovalService],
         controllers: [approvals_controller_1.ApprovalsController],
-        exports: [mongoose_1.MongooseModule],
+        exports: [mongoose_1.MongooseModule, workflow_approval_service_1.WorkflowApprovalService],
     })
 ], ApprovalsModule);
 //# sourceMappingURL=approvals.module.js.map
